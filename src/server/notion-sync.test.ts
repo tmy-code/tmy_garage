@@ -110,7 +110,7 @@ describe('createNotionSync', () => {
     const sync = createNotionSync({ db, garageId: 'default', token: TOKEN, parentPageId: 'parent', apiFactory: () => api, now: () => now });
     const outcome = await sync.run();
     expect(outcome.applied!.warnings.join('\n')).toContain('not found');
-    expect(outcome.pushed!.map((p) => p.database)).toEqual(['Véhicules', 'Séances', 'Interventions', 'Consommables utilisés']);
+    expect(outcome.pushed!.map((p) => p.database)).toEqual(['Véhicules', 'Entretiens', 'Interventions', 'Consommables utilisés']);
     expect(writes).toContain('POST /databases');
     expect(createdTitles).not.toContain('Articles');
     expect(state()).toMatchObject({ last_sync_at: now.toISOString(), last_error: null });

@@ -19,7 +19,7 @@ erDiagram
     VEHICULES ||--o{ SPECIFICATIONS_DE_COMPOSANTS : "Véhicule"
     VEHICULES ||--o{ SPECIFICATIONS_D_ARTICLES : "Véhicule"
     VEHICULES ||--o{ PLANS_D_ENTRETIEN : "Véhicule"
-    VEHICULES ||--o{ SEANCES : "Véhicule"
+    VEHICULES ||--o{ ENTRETIENS : "Véhicule"
     VEHICULES ||--o{ CARACTERISTIQUES : "Véhicule"
     TACHES_D_ENTRETIEN ||--o{ PLANS_D_ENTRETIEN : "Tâche"
     TACHES_D_ENTRETIEN }o--o{ TYPES_DE_CONSOMMABLES : "Types de consommables requis"
@@ -29,7 +29,7 @@ erDiagram
     TYPES_DE_CONSOMMABLES ||--o{ PRODUITS : "Type de consommable"
     TYPES_DE_CONSOMMABLES ||--o{ SPECIFICATIONS_D_ARTICLES : "Type"
     PRODUITS }o--o{ SPECIFICATIONS_D_ARTICLES : "Produits compatibles, Produit retenu"
-    SEANCES ||--o{ INTERVENTIONS : "Séance"
+    ENTRETIENS ||--o{ INTERVENTIONS : "Entretien"
     TACHES_D_ENTRETIEN ||--o{ INTERVENTIONS : "Tâche"
     PLANS_D_ENTRETIEN ||--o{ INTERVENTIONS : "Plan"
     INTERVENTIONS ||--o{ CONSOMMABLES_UTILISES : "Intervention"
@@ -46,7 +46,7 @@ The databases fall into five groups:
 | Catalogue | Tâches d'entretien, Types de composants, Types de consommables, Produits, Outils | Owner |
 | Per vehicle | Spécifications de composants, Spécifications d'articles, Plans d'entretien | Owner (the app creates plan pages, and writes spec pages on a desktop edit) |
 | Purchases | Achats | Owner, read-only |
-| Copied from the app | Véhicules, Séances, Interventions, Consommables utilisés | App |
+| Copied from the app | Véhicules, Entretiens, Interventions, Consommables utilisés | App |
 | Frozen | Caractéristiques | Neither: no longer written; archived by the owner after the move (ADR 0009) |
 
 ## The category labels
@@ -107,14 +107,14 @@ A kind of consumable shared by every vehicle (engine oil, front brake pads…).
 
 ### Produits
 
-A product sold, which can be picked when logging a session.
+A product sold, which can be picked when logging a Service.
 
 | Column | Type | Written by | Notes |
 | --- | --- | --- | --- |
 | Nom | title | Owner | Required. |
 | Type de consommable | relation → Types de consommables | Owner | Back-link: Produits. |
 | Marque, Référence, Fournisseur | text | Owner | The maker's reference lives here, not on the vehicle. |
-| Prix | number (€) | Owner | A default; the price paid is logged per session. |
+| Prix | number (€) | Owner | A default; the price paid is logged per Service. |
 | Notes | text | Owner | |
 | Compatible avec | relation ← Spécifications d'articles | Notion | Back-link of Produits compatibles. |
 | Retenu pour | relation ← Spécifications d'articles | Notion | Back-link of Produit retenu. |
@@ -176,7 +176,7 @@ One page per vehicle and task. The app creates a page when a catalogue task appl
 | Véhicule | relation → Véhicules | App, at creation | Required. Back-link: Plans d'entretien. One vehicle per page. |
 | Tâche | relation → Tâches d'entretien | App, at creation | Required. Back-link: Plans d'entretien. |
 | Intervalle (km), Intervalle (mois) | number | Owner | This vehicle's interval; replaces the catalogue's default where filled. |
-| Dernier fait (km), Dernier fait (date) | number, date | App | From the last session that did the task, or its starting point. |
+| Dernier fait (km), Dernier fait (date) | number, date | App | From the last Service that did the task, or its starting point. |
 | Notes | text | Owner | Shown on the app's task. |
 | Interventions | relation ← Interventions | Notion | Back-link of Interventions' Plan. |
 
@@ -218,32 +218,34 @@ Each of these databases has **ID app** (text, the app's id, which links a page t
 | Relevé le, Copié le | date | App | |
 | Équipements | multi-select | Owner | Moto, Transmission chaîne, Refroidissement liquide, Frein avant disque, Frein arrière disque, ABS. Decides which catalogue tasks apply. |
 | JDex | text | Owner | Filing reference. |
-| Spécifications de composants, Spécifications d'articles, Plans d'entretien, Séances | relations | Notion | Back-links. |
+| Spécifications de composants, Spécifications d'articles, Plans d'entretien, Entretiens | relations | Notion | Back-links. Notion named them when the database was made, so one may still read Séances: rename it freely, the app does not read back-links. |
 
 Articles: no longer written by the app since 2026-11-10; leave or archive it in Notion.
 
-### Séances
+### Entretiens
 
-One per session logged in the app.
+(Formerly *Séances*. The app renames a database still under the old title, and its Séance columns, on its next sync; if both titles exist the sync stops until one is archived.)
+
+One per Service logged in the app.
 
 | Column | Type | Written by | Notes |
 | --- | --- | --- | --- |
-| Séance | title | App | |
-| Véhicule | relation → Véhicules | App | Back-link: Séances. |
+| Entretien | title | App | |
+| Véhicule | relation → Véhicules | App | Back-link: Entretiens. |
 | Date | date | App | |
 | Km | number | App | |
 | Réalisé par | select | App | Who did it. |
 | Type | select | App | Entretien or Réparation. |
-| Interventions | relation ← Interventions | Notion | Back-link of Séance. |
+| Interventions | relation ← Interventions | Notion | Back-link of Entretien. |
 
 ### Interventions
 
-One per task done in a session.
+One per task done in a Service.
 
 | Column | Type | Written by | Notes |
 | --- | --- | --- | --- |
 | Intervention | title | App | |
-| Séance | relation → Séances | App | Back-link: Interventions. |
+| Entretien | relation → Entretiens | App | Back-link: Interventions. |
 | Tâche | relation → Tâches d'entretien | App | Back-link: Interventions. Empty for a task made in the app. |
 | Plan | relation → Plans d'entretien | App | Back-link: Interventions. |
 | Action | select | App | Contrôle, Remplacement, Nettoyage or Réglage. |
@@ -251,7 +253,7 @@ One per task done in a session.
 
 ### Consommables utilisés
 
-One per part or fluid line of a session.
+One per part or fluid line of a Service.
 
 | Column | Type | Written by | Notes |
 | --- | --- | --- | --- |
@@ -273,6 +275,6 @@ Pièces), Valeur, Réf. OEM, ID app, Supprimé de l’app.
 
 ## If a relation is recreated
 
-The app creates a missing relation column of its own databases (Séances, Interventions, Consommables utilisés)
+The app creates a missing relation column of its own databases (Entretiens, Interventions, Consommables utilisés)
 as **one-way**. If that happens, turn it back into a two-way relation in Notion (column menu › Edit property › Show on
 the other database), with the back-link name from the tables above.
