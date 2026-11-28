@@ -260,10 +260,32 @@ describe('pushAll and ensureDatabases', () => {
     const { client, writes } = fakeWorkspace(handMade);
     await ensureDatabases(client, 'parent', () => undefined);
     const created = writes.filter((w) => w.method === 'POST' && w.path === '/databases').map((w) => w.body.title[0].text.content);
-    expect(created).toEqual(['Véhicules', 'Séances', 'Interventions', 'Consommables utilisés']);
+    expect(created).toEqual(['Véhicules', 'Entretiens', 'Interventions', 'Consommables utilisés']);
     const equipment = writes[0]!.body.initial_data_source.properties['Équipements'];
     expect(equipment).toEqual({ multi_select: { options: [] } });
     expect(writes.some((w) => w.path.includes('db-tasks') || w.path.includes('ds-db-tasks'))).toBe(false);
+  });
+
+  it('renames the journal database and its columns from their old names, keeping the database', async () => {
+    const sessions: FakeDb = { id: 'db-sessions', title: 'Séances', properties: { ...columnsOf(SESSIONS), Séance: 'title' }, pages: [] };
+    delete sessions.properties['Entretien'];
+    const interventions: FakeDb = { id: 'db-interventions', title: 'Interventions', properties: { ...columnsOf(INTERVENTIONS), Séance: 'relation' }, pages: [] };
+    delete interventions.properties['Entretien'];
+    const { client, writes } = fakeWorkspace([vehiclesDb(), sessions, interventions]);
+    await ensureDatabases(client, 'parent', () => undefined);
+    expect(writes.filter((w) => w.method === 'POST' && w.path === '/databases').map((w) => w.body.title[0].text.content)).toEqual(['Consommables utilisés']);
+    expect(writes).toContainEqual({ method: 'PATCH', path: '/databases/db-sessions', body: { title: [{ type: 'text', text: { content: 'Entretiens' } }] } });
+    expect(writes).toContainEqual({ method: 'PATCH', path: '/data_sources/ds-db-sessions', body: { properties: { Séance: { name: 'Entretien' } } } });
+    expect(writes).toContainEqual({ method: 'PATCH', path: '/data_sources/ds-db-interventions', body: { properties: { Séance: { name: 'Entretien' } } } });
+  });
+
+  it('stops when the journal database exists under both its old and its new title', async () => {
+    const { client } = fakeWorkspace([
+      vehiclesDb(),
+      { id: 'db-new', title: 'Entretiens', properties: columnsOf(SESSIONS), pages: [] },
+      { id: 'db-old', title: 'Séances', properties: columnsOf(SESSIONS), pages: [] },
+    ]);
+    await expect(ensureDatabases(client, 'parent', () => undefined)).rejects.toThrow('archive one of them');
   });
 
   it('adds a missing column to an app database without touching an existing one', async () => {
@@ -501,7 +523,7 @@ describe('plans, "Dernier fait" and the journal', () => {
       expect(intervention.Tâche).toEqual({ relation: [{ id: 'n-rt1' }] });
       expect(intervention.Plan).toEqual({ relation: [{ id: 'plan-1' }] });
       expect(intervention.Action).toEqual({ select: { name: 'Remplacement' } });
-      expect(intervention.Séance.relation).toHaveLength(1);
+      expect(intervention.Entretien.relation).toHaveLength(1);
       const line = pageIn('ds-db-used');
       expect(line['Type de consommable']).toEqual({ relation: [{ id: 'n-ct1' }] });
       expect(line['Produit utilisé']).toEqual({ relation: [{ id: 'n-pr1' }] });
@@ -526,7 +548,7 @@ describe('plans, "Dernier fait" and the journal', () => {
       const { client, writes } = fakeWorkspace([vehiclesDb()]);
       await ensureDatabases(client, 'parent', () => undefined);
       const interventions = writes.find((w) => w.method === 'POST' && w.path === '/databases' && w.body.title[0].text.content === 'Interventions')!;
-      expect(Object.keys(interventions.body.initial_data_source.properties)).toEqual(['Intervention', 'Séance', 'Action', 'ID app', 'Supprimé de l’app']);
+      expect(Object.keys(interventions.body.initial_data_source.properties)).toEqual(['Intervention', 'Entretien', 'Action', 'ID app', 'Supprimé de l’app']);
     });
 
     it('applies the removal guard: nothing is ticked on an empty snapshot, a mass removal, or a snapshot with no vehicles', async () => {
@@ -536,17 +558,17 @@ describe('plans, "Dernier fait" and the journal', () => {
       const empty = world(plansDb(), journalDbs({ sessions: pages }));
       const a = await run(empty.client, snap());
       expect(ticks(empty.writes)).toEqual([]);
-      expect(a.databases.find(([title]) => title === 'Séances')![1].warning).toContain('no page was marked');
+      expect(a.databases.find(([title]) => title === 'Entretiens')![1].warning).toContain('no page was marked');
 
       const mass = world(plansDb(), journalDbs({ sessions: pages }));
       const b = await run(mass.client, snap({ services: [service('s-a')] }));
       expect(ticks(mass.writes)).toEqual([]);
-      expect(b.databases.find(([title]) => title === 'Séances')![1].warning).toContain('4 of 5 linked pages');
+      expect(b.databases.find(([title]) => title === 'Entretiens')![1].warning).toContain('4 of 5 linked pages');
 
       const none = world(plansDb(), journalDbs({ sessions: pages }));
       const c = await run(none.client, snap({ vehicles: [], tasks: [] }));
       expect(ticks(none.writes)).toEqual([]);
-      expect(c.databases.find(([title]) => title === 'Séances')![1].warning).toContain('no vehicles');
+      expect(c.databases.find(([title]) => title === 'Entretiens')![1].warning).toContain('no vehicles');
     });
 
     it('still ticks a single legitimate removal, and unticks a page whose record is back', async () => {

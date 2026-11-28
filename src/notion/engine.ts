@@ -1,6 +1,6 @@
 // The Notion sync engine (ADR 0007), shared by the server's timer and the `npm run notion-sync` command:
 // - fetchReference reads the owner's hand-made databases (read only);
-// - pushAll copies Vehicles (the deal-hunting copy; Articles is no longer copied, ADR 0008) and the journal (Séances, Interventions, Consommables
+// - pushAll copies Vehicles (the deal-hunting copy; Articles is no longer copied, ADR 0008) and the journal (Entretiens, Interventions, Consommables
 //   utilisés), creating those databases and their missing columns; and writes back to the owner's Plans database.
 //
 // The writes into the owner's hand-made databases are, in "Plans d'entretien": a new page with its title (Plan),
@@ -108,7 +108,7 @@ export async function fetchReference(api: NotionClient, parentPageId: string): P
 }
 
 /**
- * Finds the app's own databases (Véhicules, Séances, Interventions, Consommables utilisés) under the parent page by title, creating the missing ones and
+ * Finds the app's own databases (Véhicules, Entretiens, Interventions, Consommables utilisés) under the parent page by title, creating the missing ones and
  * their missing columns. The owner's hand-made databases are not in this list, so they are never touched.
  */
 export async function ensureDatabases(
@@ -131,7 +131,16 @@ export async function ensureDatabases(
   }
 
   for (const db of MANAGED) {
-    const databaseId = existing.get(titleKey(db.title));
+    let databaseId = existing.get(titleKey(db.title));
+    // A database still under an old title is the app's own: rename it, unless both titles exist (then stop, so no
+    // second copy of the journal is filled).
+    const old = (db.oldTitles ?? []).find((title) => existing.has(titleKey(title)));
+    if (old !== undefined) {
+      if (databaseId) throw new Error(`Both "${db.title}" and "${old}" exist under the parent page; archive one of them in Notion.`);
+      databaseId = existing.get(titleKey(old))!;
+      await api.call('PATCH', `/databases/${databaseId}`, { title: [{ type: 'text', text: { content: db.title } }] });
+      log(`Renamed the ${old} database to ${db.title}.`);
+    }
     const skip = new Set<string>();
     skipped.set(db.key, skip);
     for (const c of db.columns) if (c.type === 'relation') await targetOf(c.target!);
@@ -166,7 +175,11 @@ export async function ensureDatabases(
         continue;
       }
       const found = props[c.name];
-      if (!found) {
+      // A column still under an old name is renamed, so its values and links stay.
+      const oldName = found ? undefined : (c.oldNames ?? []).find((name) => props[name]?.type === notionType(c.type));
+      if (oldName !== undefined) {
+        missing[oldName] = { name: c.name };
+      } else if (!found) {
         if (c.type === 'relation' && !dataSourceIds[c.target!]) skip.add(c.name);
         else missing[c.name] = columnSchema(c, dataSourceIds);
       } else if (found.type !== notionType(c.type)) {
@@ -381,7 +394,7 @@ async function syncPlans(
 
 /**
  * Pushes to Notion: the deal-hunting copy (Véhicules), the Plan pages and "Dernier fait" of the owner's Plans
- * database, then the journal (Séances, Interventions, Consommables utilisés). Every app database goes through the same
+ * database, then the journal (Entretiens, Interventions, Consommables utilisés). Every app database goes through the same
  * removal guard. Returns the counts per database title, the Plan pages created and the warnings.
  */
 export async function pushAll(

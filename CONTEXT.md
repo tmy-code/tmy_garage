@@ -61,7 +61,7 @@ _Avoid_: Catalogue, Standard Part, schedule
 
 **Service**:
 One occasion on which one or more Tasks were done on a Vehicle, on a date and at an odometer reading (optional when all its Tasks are time-based). It records who did it (Performed by: DIY, Independent garage or Dealership), the Total cost of parts and labour in one amount, the components used, notes, and a receipt. Logging a Service restarts the count of each Task it did.
-_Avoid_: Maintenance (as a noun for an occasion), visit, intervention and session (those two are only the Notion journal's words, see "Notion journal")
+_Avoid_: Maintenance (as a noun for an occasion), visit, session, intervention (the last one is only the Notion journal's word, see "Notion journal")
 
 **Repair**:
 A Service outside the plan: a title and a Category instead of Tasks (a Task can still be ticked if one was done too). It never changes a Status.
@@ -176,12 +176,12 @@ The Notion page that ties one Vehicle to one Catalogue Task, with optional Inter
 
 Unlike the referentials above, the journal flows the other way: the app writes it to Notion and Notion never changes it. These are the words of the owner's Notion databases only; in the app and its screens they are Service, Task done and Component Used.
 
-**Session** (_Séance_):
-A Service as it appears in the Notion journal: its date, odometer, who did the work and whether it was maintenance or a repair. Nothing else of the Service leaves the NAS.
-_Avoid_: Service (when meaning the Notion page)
+**Entretien** (Notion journal):
+A Service as it appears in the Notion journal (the _Entretiens_ database, called _Séances_ until 2026-11): its date, odometer, who did the work and whether it was maintenance or a repair. Nothing else of the Service leaves the NAS. "Entretien" is also the French word the screens use for a Service.
+_Avoid_: Séance, Session (old names)
 
 **Intervention**:
-One Task done in one Session (a Service and a Task it did), with its Action (check or replacement) and, when it has them, its catalogue task and its Plan page. A Repair that ticked no Task has a Session with no Interventions; a Task done in two Services gives two Interventions.
+One Task done in one Entretien (a Service and a Task it did), with its Action (check or replacement) and, when it has them, its catalogue task and its Plan page. A Repair that ticked no Task has an Entretien with no Interventions; a Task done in two Services gives two Interventions.
 _Avoid_: Task (that is the Vehicle's recurring job, which is not tied to one occasion)
 
 **Consumable used** (_Consommable utilisé_):

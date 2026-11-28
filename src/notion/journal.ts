@@ -1,4 +1,4 @@
-// What the Notion journal holds (ADR 0007): each Service is a Séance, its Tasks are Interventions, its part lines are
+// What the Notion journal holds (ADR 0007): each Service is an Entretien, its Tasks are Interventions, its part lines are
 // Consommables utilisés. Pure: turns a snapshot into rows keyed by the app's ids, with no knowledge of the Notion API.
 //
 // Privacy: no free-text notes, receipts or other Documents, VIN, shop, repair title or Service total, and no odometer-only

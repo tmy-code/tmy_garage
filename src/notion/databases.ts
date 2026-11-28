@@ -24,6 +24,8 @@ export interface Column {
   /** For a select: options created with the column, with their colours. */
   options?: { name: string; color: string }[];
   owner?: boolean;
+  /** Names this column had before: an app database found with one of them has the column renamed, keeping its values. */
+  oldNames?: string[];
 }
 
 export type DatabaseKey = 'vehicles' | 'sessions' | 'interventions' | 'used';
@@ -34,6 +36,8 @@ export type Plain = string | number | boolean | null | string[] | { appIds: stri
 export interface Database<Row> {
   key: DatabaseKey;
   title: string;
+  /** Titles this database had before: one found under an old title is renamed by the app (it owns the database). */
+  oldTitles?: string[];
   icon: string;
   columns: Column[];
   values(row: Row): Record<string, Plain>;
@@ -181,10 +185,11 @@ export const REFERENCE_DBS: ReferenceDb[] = [
 
 export const SESSIONS: Database<SessionRow> = {
   key: 'sessions',
-  title: 'Séances',
+  title: 'Entretiens',
+  oldTitles: ['Séances'],
   icon: '🛠️',
   columns: [
-    { name: 'Séance', type: 'title' },
+    { name: 'Entretien', type: 'title' },
     { name: 'Véhicule', type: 'relation', target: 'vehicles' },
     { name: 'Date', type: 'date' },
     { name: 'Km', type: 'number' },
@@ -200,7 +205,7 @@ export const SESSIONS: Database<SessionRow> = {
     ...common,
   ],
   values: (r) => ({
-    Séance: r.title,
+    Entretien: r.title,
     Véhicule: { appIds: [r.vehicleAppId] },
     Date: r.date,
     Km: r.km,
@@ -215,7 +220,7 @@ export const INTERVENTIONS: Database<InterventionRow> = {
   icon: '🔧',
   columns: [
     { name: 'Intervention', type: 'title' },
-    { name: 'Séance', type: 'relation', target: 'sessions' },
+    { name: 'Entretien', type: 'relation', target: 'sessions', oldNames: ['Séance'] },
     { name: 'Tâche', type: 'relation', target: 'tasks' },
     { name: 'Plan', type: 'relation', target: 'plans' },
     {
@@ -232,7 +237,7 @@ export const INTERVENTIONS: Database<InterventionRow> = {
   ],
   values: (r) => ({
     Intervention: r.title,
-    Séance: { appIds: [r.sessionAppId] },
+    Entretien: { appIds: [r.sessionAppId] },
     Tâche: { appIds: r.refTaskKey ? [r.refTaskKey] : [] },
     Plan: { appIds: r.planKey ? [r.planKey] : [] },
     Action: r.action,
