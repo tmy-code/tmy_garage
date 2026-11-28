@@ -160,4 +160,32 @@ describe('vehicles and tasks', () => {
     expect(tasks.find((t) => t.id === kept.id)).toMatchObject({ name: 'Engine oil', baselineDate: '2026-03-01', baselineOdometer: 47000, notes: 'Use 5W-30' });
     expect(services.map((s) => s.taskIds)).toEqual([[kept.id], [kept.id]]);
   });
+
+  it('deletes a vehicle without history, with its tasks', async () => {
+    const car = await createVehicle('Empty');
+    const kept = await createVehicle('Kept');
+    await createTask(car.id, { baselineDate: '2026-01-01', baselineOdometer: 0 });
+    await createTask(kept.id);
+    const res = await call('DELETE', `/api/vehicles/${car.id}`);
+    expect(res.status).toBe(204);
+    const s = await snapshot();
+    expect(s.vehicles.map((v) => v.id)).toEqual([kept.id]);
+    expect(s.tasks.map((t) => t.vehicleId)).toEqual([kept.id]);
+  });
+
+  it('refuses to delete a vehicle with history and keeps everything', async () => {
+    const bike = await createVehicle();
+    await createTask(bike.id);
+    await call('PUT', '/api/odometer-readings/odo-00001', { id: 'odo-00001', vehicleId: bike.id, date: '2026-10-20', odometer: 18500 });
+    const res = await call('DELETE', `/api/vehicles/${bike.id}`);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'vehicle_has_history' });
+    const s = await snapshot();
+    expect(s.vehicles).toHaveLength(1);
+    expect(s.tasks).toHaveLength(1);
+  });
+
+  it('answers 404 for an unknown vehicle', async () => {
+    expect((await call('DELETE', '/api/vehicles/nope')).status).toBe(404);
+  });
 });

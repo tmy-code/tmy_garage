@@ -5,7 +5,7 @@ import { buyStates } from '../../shared/purchases.ts';
 import { groupByCategory } from '../../shared/workshop.ts';
 import type { PerformedBy } from '../../shared/schemas.ts';
 import type { ComponentUsed, MaintenanceTask, Snapshot, Vehicle } from '../../shared/types.ts';
-import { BuyChips, DesktopOnlyNote, EditHint, Field, FormError, Layout, segmentedKeys, StatusChip, useWide } from '../components.tsx';
+import { BuyChips, confirmDelete, DesktopOnlyNote, EditHint, Field, FormError, Layout, segmentedKeys, StatusChip, useWide } from '../components.tsx';
 import { describeDueShort, describeInterval, formatDate, formatKm, formatMoney, parseNumber, taskName } from '../format.ts';
 import { useT } from '../i18n.ts';
 import { makeAsName, VehicleIcon } from '../brands.tsx';
@@ -13,6 +13,7 @@ import { Icon } from '../icons.tsx';
 import { isDesktop } from '../native.ts';
 import { online, useStore } from '../store.ts';
 import { showToast } from '../feedback.ts';
+import { navigate } from '../router.ts';
 import { FuelSection } from './Fuel.tsx';
 import { describeComponentUsed } from './Workshop.tsx';
 
@@ -279,6 +280,21 @@ export function VehiclePage({ vehicle, snapshot, openSetup = false }: { vehicle:
       showToast(skipped ? t.notion.catalogueDecides : t.vehicle.templatesAdded(added));
     } catch (e) {
       showToast((e as Error).message);
+    }
+  }
+
+  // Only a Vehicle with nothing logged can be deleted; one with history is sold instead (the server checks again).
+  const hasHistory = [snapshot.services, snapshot.readings, snapshot.fillups, snapshot.documents, snapshot.vehicleItems, snapshot.specLines].some(
+    (list) => list.some((row) => row.vehicleId === vehicle.id),
+  );
+  async function deleteVehicle() {
+    if (!(await confirmDelete(t.setup.confirmDeleteVehicle(vehicle.name)))) return;
+    try {
+      await online('DELETE', `/api/vehicles/${vehicle.id}`);
+      navigate('/', { replace: true });
+      showToast(t.feedback.deleted);
+    } catch (e) {
+      showToast((e as { code?: string }).code === 'vehicle_has_history' ? t.setup.deleteVehicleHasHistory : t.fuel.deleteFailed);
     }
   }
 
@@ -549,6 +565,11 @@ export function VehiclePage({ vehicle, snapshot, openSetup = false }: { vehicle:
               <a className="button" href={`#/vehicles/${vehicle.id}/sell`}>
                 {owned ? t.vehicle.markSold : t.vehicle.saleDetails}
               </a>
+            ) : null}
+            {isDesktop && !hasHistory ? (
+              <button type="button" className="button" onClick={() => void deleteVehicle()}>
+                {t.setup.deleteVehicle}
+              </button>
             ) : null}
           </section>
         </div>

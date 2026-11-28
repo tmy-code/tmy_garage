@@ -571,6 +571,29 @@ export function createApp(db: DatabaseSync, garageId: string = DEFAULT_GARAGE_ID
     return c.json(vehicleFromRow(vehicleOrThrow(id)));
   });
 
+  /**
+   * Deletes a Vehicle for good, only while it has no history: no Service, Odometer Reading, Fill-up, Document, Purchase
+   * or Vehicle Item. Its Tasks and the specs copied from Notion go with it (the Notion pages stay, and the next pull skips
+   * them). A Vehicle with history answers 409 `vehicle_has_history`: sell it instead, so nothing logged is lost.
+   */
+  app.delete('/api/vehicles/:id', (c) => {
+    const id = c.req.param('id');
+    vehicleOrThrow(id);
+    const history = ['services', 'odometer_readings', 'fuel_fillups', 'documents', 'purchases', 'vehicle_items', 'spec_lines'];
+    for (const table of history) {
+      if (db.prepare(`SELECT 1 FROM ${table} WHERE vehicle_id = ? LIMIT 1`).get(id)) {
+        throw new HttpError(409, 'This vehicle has history: sell it instead of deleting it', 'vehicle_has_history');
+      }
+    }
+    transaction(() => {
+      for (const table of ['maintenance_tasks', 'vehicle_consumables', 'component_specs']) {
+        db.prepare(`DELETE FROM ${table} WHERE vehicle_id = ?`).run(id);
+      }
+      db.prepare('DELETE FROM vehicles WHERE id = ? AND garage_id = ?').run(id, garageId);
+    });
+    return c.body(null, 204);
+  });
+
   // ADR 0010: where this Vehicle's Receipts are filed in Proton Drive. Its own route, so the long Vehicle save stays as it is.
   app.put('/api/vehicles/:id/archive-folder', async (c) => {
     const id = c.req.param('id');
