@@ -34,7 +34,7 @@ import {
   type ReferenceDb,
   type ReferenceKey,
 } from './databases.ts';
-import { parseReference, titleKey, vehiclePageMap, type ReferencePull } from './reference.ts';
+import { parseReference, removedVehiclePages, titleKey, vehiclePageMap, type ReferencePull } from './reference.ts';
 
 /** What the engine needs of the API client; the tests give it a stub. */
 export type NotionClient = Pick<NotionApi, 'call' | 'all'>;
@@ -102,7 +102,7 @@ export async function fetchReference(api: NotionClient, parentPageId: string): P
   }
   const vehiclesId = existing.get(titleKey(VEHICLES.title));
   if (vehiclesId) pages.vehicles = await api.all('POST', `/data_sources/${await dataSourceOf(api, vehiclesId)}/query`);
-  const pull = parseReference(pages, vehiclePageMap(pages.vehicles ?? []), titles);
+  const pull = parseReference(pages, vehiclePageMap(pages.vehicles ?? []), titles, removedVehiclePages(pages.vehicles ?? []));
   for (const [key, message] of ambiguous) (pull[key] as { warnings: string[] }).warnings.push(message);
   return pull;
 }

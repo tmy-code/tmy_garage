@@ -151,6 +151,11 @@ export function vehiclePageMap(vehiclePages: any[]): Map<string, string> {
   return map;
 }
 
+/** The Véhicules pages marked "Supprimé de l'app": a vehicle the owner deleted, whose leftover pages are skipped quietly. */
+export function removedVehiclePages(vehiclePages: any[]): Set<string> {
+  return new Set(vehiclePages.filter((page) => page.properties?.[REMOVED]?.checkbox === true).map((page) => page.id as string));
+}
+
 /** Text of a title or rich-text property (or a number or select read as text); null when empty. */
 function plainText(property: any): string | null {
   if (!property) return null;
@@ -201,12 +206,14 @@ class RowReader {
   private readonly usable: Set<string>;
   private readonly db: ReferenceDb;
   private readonly vocab: Map<string, Set<string>>;
+  private readonly removedVehicles: Set<string>;
 
-  constructor(db: ReferenceDb, usable: Set<string>, warnings: string[], vocab: Map<string, Set<string>>) {
+  constructor(db: ReferenceDb, usable: Set<string>, warnings: string[], vocab: Map<string, Set<string>>, removedVehicles = new Set<string>()) {
     this.db = db;
     this.usable = usable;
     this.warnings = warnings;
     this.vocab = vocab;
+    this.removedVehicles = removedVehicles;
   }
 
   warn(message: string): void {
@@ -306,9 +313,14 @@ class RowReader {
     return null;
   }
 
-  /** The app ids of the vehicles a relation points at; the ones Notion points at but the app does not know are reported. */
+  /**
+   * The app ids of the vehicles a relation points at; the ones Notion points at but the app does not know are reported.
+   * A vehicle deleted from the app (its page marked "Supprimé de l'app") is left out without a warning.
+   */
   vehicles(page: any, label: string, vehicleOf: Map<string, string>): string[] {
-    const ids = this.rel(page, 'Véhicule');
+    const linked = this.rel(page, 'Véhicule');
+    const ids = linked.filter((id) => !this.removedVehicles.has(id));
+    if (linked.length > 0 && ids.length === 0) return [];
     const known = [...new Set(ids.flatMap((id) => (vehicleOf.has(id) ? [vehicleOf.get(id)!] : [])))];
     if (ids.length === 0) this.warn(`"${label}" has no vehicle, skipped`);
     else if (known.length < new Set(ids).size) this.warn(`"${label}" points at a vehicle that is not in the app or was removed${known.length === 0 ? ', skipped' : ''}`);
@@ -394,9 +406,10 @@ export function parseSpecPage(key: 'itemSpecs' | 'componentSpecs', page: any, ve
 /**
  * Turns the pages of each database (by ReferenceKey, plus `vehicles` for the app's Véhicules database) into typed rows.
  * `vehiclePageToAppId` says which Notion page is which of the app's vehicles (see vehiclePageMap). `titles` gives the title
- * a database was actually found under (it may be an earlier one), for the warnings.
+ * a database was actually found under (it may be an earlier one), for the warnings. Rows of a vehicle in `removedVehicles`
+ * (see removedVehiclePages) are skipped without a warning.
  */
-export function parseReference(pages: Record<string, any[]>, vehiclePageToAppId: Map<string, string>, titles: Partial<Record<ReferenceKey, string>> = {}): ReferencePull {
+export function parseReference(pages: Record<string, any[]>, vehiclePageToAppId: Map<string, string>, titles: Partial<Record<ReferenceKey, string>> = {}, removedVehicles = new Set<string>()): ReferencePull {
   const vocab = new Map<string, Set<string>>();
   const empty = <Row>(): DbPull<Row> => ({ rows: [], complete: true, warnings: [] });
   const result: ReferencePull = {
@@ -425,7 +438,7 @@ export function parseReference(pages: Record<string, any[]>, vehiclePageToAppId:
       continue;
     }
     const named: ReferenceDb = { ...db, title: titles[db.key] ?? db.title };
-    const reader = new RowReader(named, usableColumns(named, list, pull), pull.warnings, vocab);
+    const reader = new RowReader(named, usableColumns(named, list, pull), pull.warnings, vocab, removedVehicles);
     if (!pull.complete) continue;
     const rows = pull.rows as unknown[];
 
