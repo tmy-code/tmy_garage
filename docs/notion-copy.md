@@ -48,6 +48,7 @@ In *Véhicules* (the app's database) the owner adds the multi-select **Équipeme
 - An app task with the same name (case, accents and spacing aside) is linked instead of duplicated. Notion's interval replaces the app's only when Notion has a value; an empty one never blanks.
 - A catalogue task with no interval at all is not added (a warning says so). A linked task whose interval was emptied keeps its old one.
 - A Plan page that vanishes, or a task that stops applying (equipment changed, catalogue row removed), is unlinked and paused. It is never deleted and its history stays. Settings shows how many were paused.
+- A page that points only at a vehicle deleted from the app (its *Véhicules* page has *Supprimé de l’app* ticked) is skipped without a warning; the owner can archive it. A page pointing at a vehicle the app has never known still gives a warning.
 - A vehicle with no equipment in Notion gets a warning: only the tasks with no condition apply.
 - Once the catalogue has rows, the built-in templates stop seeding new vehicles.
 

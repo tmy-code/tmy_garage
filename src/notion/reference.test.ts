@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReference, parseSpecPage, vehiclePageMap } from './reference.ts';
+import { parseReference, parseSpecPage, removedVehiclePages, vehiclePageMap } from './reference.ts';
 
 // Fake Notion property values and pages: no real ids, nothing from a real workspace.
 const text = (s: string) => [{ plain_text: s }];
@@ -156,6 +156,27 @@ describe('parseReference: vehicles', () => {
     expect(pull.componentSpecs.rows.map((r) => [r.notionId, r.vehicleAppId])).toEqual([['s3', 'bike']]);
     expect(pull.componentSpecs.warnings.join('\n')).toContain('is not in the app or was removed, skipped');
     expect(pull.componentSpecs.warnings.join('\n')).toContain('has no vehicle, skipped');
+  });
+
+  it('skips the rows of a vehicle deleted from the app without a warning', () => {
+    const removed = new Set(['page-deleted']);
+    const pull = parseReference({
+      plans: [page('pl1', { Plan: title('P'), Véhicule: rel('page-deleted'), Tâche: rel('t1') })],
+      componentSpecs: [spec('s1', ['page-deleted']), spec('s2', ['page-bike', 'page-deleted'])],
+    }, vehicleMap, {}, removed);
+    expect(pull.plans.rows).toEqual([]);
+    expect(pull.skippedPlanNotionIds).toEqual(['pl1']);
+    expect(pull.plans.warnings).toEqual([]);
+    expect(pull.componentSpecs.rows.map((r) => [r.notionId, r.vehicleAppId])).toEqual([['s2', 'bike']]);
+    expect(pull.componentSpecs.warnings).toEqual([]);
+  });
+
+  it('lists the vehicle pages marked removed', () => {
+    const vehicles = [
+      page('page-car', { 'ID app': rich('car'), 'Supprimé de l’app': check(false) }),
+      page('page-old', { 'ID app': rich('old'), 'Supprimé de l’app': check(true) }),
+    ];
+    expect([...removedVehiclePages(vehicles)]).toEqual(['page-old']);
   });
 
   it('does not count a plan skipped for its vehicle as vanished', () => {
