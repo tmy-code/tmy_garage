@@ -24,7 +24,15 @@ export type NotificationPermission = 'granted' | 'denied' | 'prompt';
 
 export interface AppUpdaterPlugin {
   getBuildInfo(): Promise<BuildInfo>;
-  startDownload(o: { version: string; apkUrl: string; sha256Url: string; fileName: string; texts: NotificationTexts }): Promise<void>;
+  startDownload(o: {
+    version: string;
+    apkUrl: string;
+    sha256Url: string;
+    fileName: string;
+    texts: NotificationTexts;
+    /** The only origin the files may come from; GitHub when left out (tmy_budget passes its server). */
+    allowedOrigin?: string;
+  }): Promise<void>;
   getDownloadState(): Promise<DownloadState>;
   cancelDownload(): Promise<void>;
   canInstall(): Promise<{ allowed: boolean }>;

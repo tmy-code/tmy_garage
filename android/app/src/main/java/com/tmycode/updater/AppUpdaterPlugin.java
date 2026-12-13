@@ -43,7 +43,10 @@ import org.json.JSONObject;
     permissions = @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
 )
 public class AppUpdaterPlugin extends Plugin {
-    private static final String DOWNLOAD_PREFIX = "https://github.com/";
+    // Where the files may come from. GitHub by default; an app whose releases sit behind its own server passes that server's
+    // origin (https, host and optional port only) as "allowedOrigin".
+    private static final String DEFAULT_ORIGIN = "https://github.com";
+    private static final Pattern ORIGIN = Pattern.compile("^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$");
     private static final Pattern FILE_NAME = Pattern.compile("^[A-Za-z0-9._-]+\\.apk$");
     private static final Pattern SHA_LINE = Pattern.compile("^\\s*([0-9a-fA-F]{64})\\b");
 
@@ -117,8 +120,14 @@ public class AppUpdaterPlugin extends Plugin {
         final String sha256Url = call.getString("sha256Url", "");
         final String fileName = call.getString("fileName", "");
         final JSObject texts = call.getObject("texts");
-        if (version == null || version.isEmpty() || apkUrl == null || !apkUrl.startsWith(DOWNLOAD_PREFIX)
-            || sha256Url == null || !sha256Url.startsWith(DOWNLOAD_PREFIX) || fileName == null
+        final String origin = call.getString("allowedOrigin", DEFAULT_ORIGIN);
+        if (origin == null || !ORIGIN.matcher(origin).matches()) {
+            call.reject("Bad update request", "bad-url");
+            return;
+        }
+        final String prefix = origin + "/";
+        if (version == null || version.isEmpty() || apkUrl == null || !apkUrl.startsWith(prefix) || !isPlainHttps(apkUrl, origin)
+            || sha256Url == null || !sha256Url.startsWith(prefix) || !isPlainHttps(sha256Url, origin) || fileName == null
             || !FILE_NAME.matcher(fileName).matches() || texts == null) {
             call.reject("Bad update request", "bad-url");
             return;
@@ -164,6 +173,15 @@ public class AppUpdaterPlugin extends Plugin {
                 call.reject("Update download failed", "download-failed");
             }
         });
+    }
+
+    /** The URL is plain https on exactly the allowed host and port: no user info, query, fragment or "..". */
+    private static boolean isPlainHttps(String url, String origin) {
+        Uri u = Uri.parse(url);
+        Uri o = Uri.parse(origin + "/");
+        return "https".equals(u.getScheme()) && u.getUserInfo() == null && u.getHost() != null
+            && u.getHost().equalsIgnoreCase(o.getHost()) && u.getPort() == o.getPort()
+            && u.getQuery() == null && u.getFragment() == null && !u.getEncodedPath().contains("..");
     }
 
     /** An error with the code that the TS side turns into a French message. */
