@@ -7,6 +7,7 @@ import { Icon } from '../icons.tsx';
 import { showToast } from '../feedback.ts';
 import { isAndroidApp, isDesktop } from '../native.ts';
 import { online, useStore } from '../store.ts';
+import { UpdateSettings } from '../updater/UpdateSettings.tsx';
 import { ServerAddress } from './Server.tsx';
 
 /** How a "Sync now" failed: the server could not be reached, Notion is not set up, a sync is running, or Notion/the server said no. */
@@ -148,6 +149,7 @@ export function SettingsPage() {
           <ServerAddress />
         </section>
       ) : null}
+      <UpdateSettings />
       <section>
         <LanguageSwitch />
       </section>

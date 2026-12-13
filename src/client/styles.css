@@ -1096,6 +1096,11 @@ textarea {
   color: var(--success-text);
 }
 
+.banner-info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
 .banner-warn {
   background: var(--warning-bg);
   color: var(--warning-text);
@@ -1104,6 +1109,14 @@ textarea {
 .banner ul {
   margin: 4px 0 8px;
   padding-left: 20px;
+}
+
+.banner p {
+  margin: 0;
+}
+
+.banner p + p {
+  margin-top: 8px;
 }
 
 main > .banner,

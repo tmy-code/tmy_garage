@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { DesktopOnlyPage, LanguageSwitch, Layout, NotFound } from './components.tsx';
 import { useT } from './i18n.ts';
 import { Dashboard, ManageGaragePage } from './pages/Dashboard.tsx';
@@ -15,6 +15,60 @@ import { desktopOnlyRoute, legacyRoute, navigate, scrollForNewRoute, useRoute } 
 import { isAndroidApp } from './native.ts';
 import { ServerAddress } from './pages/Server.tsx';
 import { needsServerAddress, sync, useStore } from './store.ts';
+import { updaterConfig } from './updater/config.ts';
+import { shouldOpenUpdateScreen } from './updater/release.ts';
+import { markPrompted, skippedVersion, useUpdater } from './updater/store.ts';
+import { UpdateScreen } from './updater/UpdateScreen.tsx';
+
+/** True while the user is typing: a field has the focus, or a text field on screen has text. */
+function userIsTyping(): boolean {
+  const el = document.activeElement;
+  if (el instanceof HTMLElement) {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable) return true;
+  }
+  return Array.from(document.querySelectorAll('main input, main textarea')).some(
+    (field) => (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) && field.type !== 'checkbox' && field.type !== 'radio' && field.value.trim() !== '',
+  );
+}
+
+/**
+ * Opens the "New version" screen by itself, only from the home screen and once per session (ADR 0012). Home has no leave
+ * guard (the unsaved-edit guards are in the Specs editor, a different screen); typing is checked here: it waits until
+ * nothing is focused and no field holds text, so it never interrupts the owner.
+ */
+function useAutoUpdatePrompt(route: string[], ready: boolean) {
+  const updater = useUpdater();
+  const [, setTick] = useState(0);
+  const release = updater.check.status === 'available' ? updater.check.release : null;
+  const open = shouldOpenUpdateScreen({
+    route,
+    release,
+    // A failure of an earlier session must not hide a new release.
+    downloadStatus: updater.download.status === 'failed' ? 'idle' : updater.download.status,
+    skippedVersion: skippedVersion(),
+    promptedThisSession: updater.promptedThisSession,
+    // Not while the app is still loading or asking for the server's address.
+    leaveGuarded: !ready,
+  });
+
+  // Look again when the focus leaves a field or the text changes.
+  useEffect(() => {
+    if (!open) return;
+    const again = () => setTimeout(() => setTick((n) => n + 1), 0);
+    document.addEventListener('focusout', again);
+    document.addEventListener('input', again);
+    return () => {
+      document.removeEventListener('focusout', again);
+      document.removeEventListener('input', again);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || userIsTyping()) return;
+    markPrompted(true);
+    navigate(updaterConfig.screenPath);
+  });
+}
 
 export function App() {
   const t = useT();
@@ -22,6 +76,7 @@ export function App() {
   const { view: snapshot, loaded, reachable, syncing } = store;
   const route = useRoute();
   const path = route.join('/');
+  useAutoUpdatePrompt(route, loaded && !needsServerAddress(store) && snapshot !== null);
 
   // A new screen opens at the top; going back returns to where the previous one was scrolled.
   useLayoutEffect(() => {
@@ -97,6 +152,7 @@ export function App() {
     const part = catalogueOf(snapshot).known(sub);
     return part ? <PartForm key={part.code} part={part} kind={part.kind} /> : <NotFound what="page" />;
   }
+  if (section === 'settings' && id === 'update' && sub === undefined) return <UpdateScreen />;
   if (section === 'settings') return <SettingsPage />;
   if (section === 'vehicles' && id === 'new') return <VehicleForm />;
   if (section === 'vehicles' && id === 'manage') {

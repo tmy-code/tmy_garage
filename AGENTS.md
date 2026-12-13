@@ -42,6 +42,7 @@ The phone uses a sideloaded Android app (ADR 0006), built the same way as TMY Fi
 
 - Build: `npm run build:android`, then `./gradlew assembleDebug` in `android/` with `JAVA_HOME` on a **JDK 21**.
 - Releases: merging to `main` makes `.github/workflows/android.yml` sign the APK with the key in the repo's secrets (made by `<workspace>\infra\android\new-signing-key.ps1`) and publish a GitHub Release, which Obtainium installs on the phone.
+- The app updates itself from GitHub Releases (ADR 0012, ported from tmy_todo's ADR 0005): code in `src/client/updater/` and `android/app/src/main/java/com/tmycode/updater/`; the release must keep publishing `tmy_garage-1.N.apk` and its `.sha256`, and the merged PR titles, as written, are the release notes.
 - Test on the owner's phone over USB with `adb`. Bump `API_VERSION` in `src/shared/api-version.ts` whenever a change to `/api` would break an older app.
 
 ## Notion sync: never on a database copy
