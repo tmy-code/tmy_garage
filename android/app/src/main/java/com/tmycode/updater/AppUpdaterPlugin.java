@@ -341,6 +341,15 @@ public class AppUpdaterPlugin extends Plugin {
             return;
         }
         try {
+            // A session first: from the second update on, Android installs it with no window of its own.
+            UpdateInstaller.install(c, file);
+            UpdateNotifier.cancelAll(c);
+            call.resolve();
+            return;
+        } catch (IOException | SecurityException e) {
+            // Sessions refused on this phone: fall back to Android's installer screen.
+        }
+        try {
             Uri uri = UpdateFileProvider.getUriForFile(c, c.getPackageName() + ".updater", file);
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/vnd.android.package-archive");

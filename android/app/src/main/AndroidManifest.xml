@@ -51,6 +51,9 @@
                 <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
             </intent-filter>
         </receiver>
+
+        <!-- The result of an update install session; only our own PendingIntent reaches it. -->
+        <receiver android:name="com.tmycode.updater.UpdateInstallReceiver" android:exported="false" />
     </application>
 
     <!-- Permissions -->
@@ -58,5 +61,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- In-app updates (ADR 0012): install the downloaded APK, and tell when it is ready. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: updates the app installed itself go in without Android's confirmation window. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>
