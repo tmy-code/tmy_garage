@@ -1,6 +1,6 @@
 import { useT } from '../i18n.ts';
 import { isAndroidApp } from '../native.ts';
-import { checkNow, openFromSettings, useUpdater } from './store.ts';
+import { checkNow, updateNow, useUpdater } from './store.ts';
 import { updateErrorText } from './texts.ts';
 
 /** The "Application" block of Réglages: the version and the manual check for an update (ADR 0005). */
@@ -49,8 +49,8 @@ export function UpdateSettings() {
         {busy || release ? <p className="update-meta">{busy ? UI.inProgress : UI.available(release?.version ?? '')}</p> : null}
       </div>
       {busy || release ? (
-        <button type="button" className="button button-primary button-block" onClick={openFromSettings}>
-          {UI.seeNewVersion}
+        <button type="button" className="button button-primary button-block" onClick={updateNow}>
+          {u.download.status === 'ready' ? UI.install : busy ? UI.seeProgress : UI.download}
         </button>
       ) : null}
     </section>
