@@ -12,7 +12,7 @@ The Java plugin (`android/app/src/main/java/com/tmycode/updater/`), the manifest
 
 ## What is specific to the garage
 
-- **Settings:** `src/client/updater/config.ts` points at `tmy-code/tmy_garage`, the asset `tmy_garage-1.N.apk` and the screen `#/settings/update`. The "Application" block with the version and "Check for updates" sits at the bottom of Settings, above the language switch. The app had no version display before.
+- **Settings:** `src/client/updater/config.ts` points at `tmy-code/tmy_garage`, the asset `tmy_garage-1.N.apk` and the screen `#/settings/update`. The "Application" block with the version and "Check for updates" is always the last block of Settings, below the language switch, as in every TMY app. The app had no version display before.
 - **Two languages:** every updater string is in `src/shared/messages.ts` (`updater`), in English and French, like the rest of the app. The French is tmy_todo's wording, switched to "vous" like the rest of garage's French. The Android notifications use the language the app is in when the download starts.
 - **Automatic opening:** the "New version" screen opens by itself only from the home screen, once per session, and never while a field has the focus or a text field on screen has text. Unsaved edits live on other screens (the Specs editor), so home needs no leave guard.
 - **Release notes** are the merged pull request titles, shown as written. The rule that titles are French is tmy_todo's only.

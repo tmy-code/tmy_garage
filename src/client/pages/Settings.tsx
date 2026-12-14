@@ -149,10 +149,11 @@ export function SettingsPage() {
           <ServerAddress />
         </section>
       ) : null}
-      <UpdateSettings />
       <section>
         <LanguageSwitch />
       </section>
+      {/* Always last, in every app: the version is found at the same place. */}
+      <UpdateSettings />
     </Layout>
   );
 }
