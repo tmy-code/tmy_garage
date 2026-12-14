@@ -216,22 +216,10 @@ section {
   cursor: pointer;
 }
 
-/* All synced: a small tick is enough, leaving the room to the page title. */
 .sync-synced {
-  min-width: 32px;
-  justify-content: center;
-  padding: 4px;
   background: var(--success-bg);
   border: 1px solid var(--success-border);
   color: var(--success-text);
-}
-
-.sync-synced .sync-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 .sync-syncing {
