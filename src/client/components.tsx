@@ -185,7 +185,7 @@ function SyncBadge() {
     label = t.sync.synced;
     tone = 'synced';
   }
-  // When all is well only a small tick shows, so the page title keeps the room; problems are spelled out.
+  // Always spelled out, as in the other TMY apps: a lone tick did not say what it meant.
   return (
     <button
       type="button"
@@ -194,8 +194,7 @@ function SyncBadge() {
       title={`${label} · ${t.sync.tapToSync}`}
       aria-label={`${label} · ${t.sync.tapToSync}`}
     >
-      <Icon name={tone === 'synced' ? 'check' : tone === 'offline' ? 'cloudOff' : 'sync'} />
-      <span className="sync-label">{label}</span>
+      {label}
     </button>
   );
 }
