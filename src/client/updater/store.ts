@@ -314,6 +314,14 @@ export function openFromSettings(): void {
   navigate(updaterConfig.screenPath);
 }
 
+/** "Mettre à jour" outside the update screen: opens it to show the progress, and starts what comes next. */
+export function updateNow(): void {
+  openFromSettings();
+  const status = state.download.status;
+  if (status === 'ready') void install();
+  else if (status === 'idle' || status === 'failed') void startDownload();
+}
+
 export function dismissActionError(): void {
   update({ actionError: null });
 }
