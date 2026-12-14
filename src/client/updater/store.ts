@@ -138,12 +138,14 @@ function onDownloadState(next: DownloadState): void {
   const was = state.download.status;
   const patch: Partial<UpdaterState> = { download: next };
   update(patch);
-  if (next.status === 'ready' && was !== 'ready') {
-    const auto = autoInstallAfterDownload && document.visibilityState === 'visible';
+  if (next.status === 'ready' && was !== 'ready' && autoInstallAfterDownload && document.visibilityState === 'visible') {
+    // "Mettre à jour" was the only tap: the install starts as soon as the file is checked.
     autoInstallAfterDownload = false;
-    // The installer opens with no extra tap when the user is still looking at the app.
-    if (auto) void install();
+    void install();
+  } else if (next.status !== 'ready' && next.status !== 'downloading' && next.status !== 'verifying') {
+    autoInstallAfterDownload = false;
   }
+  // Ready while the app was in the background: the install starts when the user comes back (onResume).
 }
 
 export function initUpdater(): void {
@@ -201,7 +203,7 @@ export async function startDownload(): Promise<void> {
   const release = state.check.release;
   update({ actionError: null });
   try {
-    // Ask right when the user taps "Télécharger", so the question makes sense; the download goes on whatever the answer.
+    // Ask right when the user taps "Mettre à jour", so the question makes sense; the download goes on whatever the answer.
     try {
       const permission = await AppUpdater.getNotificationPermission();
       if (permission.state === 'prompt') {
@@ -268,6 +270,10 @@ async function onResume(): Promise<void> {
     if (state.waitingForInstallPermission && state.canInstall && state.download.status === 'ready') {
       // Back from Android's settings page with the permission given: go on with the install.
       update({ waitingForInstallPermission: false });
+      void install();
+    } else if (autoInstallAfterDownload && state.download.status === 'ready') {
+      // The download ended while the app was in the background: finish the one-tap update now.
+      autoInstallAfterDownload = false;
       void install();
     }
     if (state.enabled && shouldAutoCheck(Date.now(), lastCheckAt(), updaterConfig.checkIntervalMs)) void checkNow(false);
