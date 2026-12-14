@@ -47,6 +47,8 @@ h2 .icon,
 
 body {
   margin: 0;
+  /* Fill the whole screen, or the darker html background shows below short pages (as in tmy_todo). */
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
 }
