@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "notion-sync": "node --env-file-if-exists=.env src/notion/sync.ts",
-    "build:android": "vite build --mode android && cap sync android"
+    "build:android": "vite build --mode android && cap sync android",
+    "phone": "node scripts/phone.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.6",
