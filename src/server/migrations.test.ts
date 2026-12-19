@@ -1,7 +1,7 @@
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Snapshot,
   Vehicle,
@@ -10,6 +10,9 @@ import { API_VERSION } from '../shared/api-version.ts';
 import { createApp } from './app.ts';
 import { openDatabase } from './db.ts';
 import { db, app, call, createVehicle, snapshot, setApp, setupGarage } from './test-helpers.ts';
+
+// These tests migrate SQLite files on disk: ~0.3 s locally, but one took 5.7 s on a busy GitHub runner (main build of #79).
+vi.setConfig({ testTimeout: 30_000 });
 
 setupGarage();
 
