@@ -540,7 +540,8 @@ describe('the glossary rename migration', () => {
     expect(saved.prepare('SELECT status FROM vehicles WHERE id = ?').get('v1')).toEqual({ status: 'sold' });
     expect(saved.prepare('SELECT status FROM vehicle_specs').all()).toEqual([{ status: 'confirmed' }]);
     saved.close();
-  });
+    // ~0.3 s locally, but it migrates a file DB and VACUUMs it, which took 5.7 s on a busy GitHub runner (main build of #79).
+  }, 30_000);
 
   it('answers the snapshot with the new names only', async () => {
     const bike = await createVehicle();
