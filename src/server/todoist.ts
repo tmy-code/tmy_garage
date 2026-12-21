@@ -70,7 +70,7 @@ export function wantedTasks(snapshot: Snapshot, today: IsoDate): WantedTask[] {
     for (const d of vehicleDue(snapshot, vehicle.id, today).due) {
       if (d.status !== 'overdue' && d.status !== 'dueSoon') continue;
       const task = snapshot.tasks.find((t) => t.id === d.taskId);
-      if (!task) continue;
+      if (!task || task.remindersOff) continue;
       wanted.push({
         key: `task:${d.taskId}:${d.lastDone?.date ?? ''}`,
         content: `${vehicle.name} · ${task.name}`,

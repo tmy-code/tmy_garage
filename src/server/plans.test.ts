@@ -113,6 +113,15 @@ describe('spec lines and the plan templates', () => {
     });
   });
 
+  it('keeps hidden reminders when an older app edits the task without the field', async () => {
+    const bike = await createVehicle();
+    const task = await createTask(bike.id, { remindersOff: true });
+    expect(task.remindersOff).toBe(true);
+    const edit = { name: 'Oil change', intervalKm: 6000, intervalMonths: 12 };
+    expect((await (await call('PUT', `/api/tasks/${task.id}`, edit)).json()).remindersOff).toBe(true);
+    expect((await (await call('PUT', `/api/tasks/${task.id}`, { ...edit, remindersOff: false })).json()).remindersOff).toBe(false);
+  });
+
   it('stores the components of a Service with the price paid, ignoring a link to a part that is gone', async () => {
     const bike = await createVehicle();
     const task = await createTask(bike.id);

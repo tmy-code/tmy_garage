@@ -938,6 +938,10 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   ALTER TABLE vehicles ADD COLUMN archive_folder TEXT;
   ALTER TABLE documents ADD COLUMN archive_path TEXT;
 `,
+  // The owner can keep a Task's Due Date but hide its reminders (dashboard and Todoist). Additive only.
+  `
+  ALTER TABLE maintenance_tasks ADD COLUMN reminders_off INTEGER NOT NULL DEFAULT 0;
+`,
 ];
 
 /** Replaces what the owner changed on a template that was split by the same change on each of the new ones. */

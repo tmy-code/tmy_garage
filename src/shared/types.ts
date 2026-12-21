@@ -24,6 +24,8 @@ export interface MaintenanceTask {
   category: PartCategory | null;
   /** Paused on this Vehicle: no status. */
   switchedOff: boolean;
+  /** Reminders hidden: the Task keeps its Due Date but stays off the dashboard and out of Todoist. */
+  remindersOff?: boolean;
   /** Set when the Task comes from a standard Plan Template; null for a Task the owner added. */
   templateCode?: string | null;
   /** The Catalogue Task (from Notion) this Task follows; its name, action, intervals and notes are then Notion's. */

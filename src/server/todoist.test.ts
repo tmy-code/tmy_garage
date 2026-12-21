@@ -82,6 +82,7 @@ describe('wantedTasks', () => {
           task({ id: 'late', name: 'Chain', baselineDate: '2025-01-01' }),
           task({ id: 'fine', baselineDate: '2026-09-01' }),
           task({ id: 'off', baselineDate: '2025-01-01', switchedOff: true }),
+          task({ id: 'quiet', baselineDate: '2025-01-01', remindersOff: true }),
         ],
       }),
       TODAY,

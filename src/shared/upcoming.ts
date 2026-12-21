@@ -36,11 +36,13 @@ export function upcoming(snapshot: Snapshot, today: IsoDate): Upcoming[] {
   const urgent: Upcoming[] = [];
   const later: Upcoming[] = [];
   const readings: Upcoming[] = [];
+  const hidden = new Set(snapshot.tasks.filter((t) => t.remindersOff).map((t) => t.id));
   for (const vehicle of snapshot.vehicles) {
     if (vehicle.ownership !== 'owned') continue;
     const vehicleId = vehicle.id;
     const { usage, due } = vehicleDue(snapshot, vehicleId, today);
     for (const d of due) {
+      if (hidden.has(d.taskId)) continue;
       if (d.status === 'overdue' || d.status === 'dueSoon') urgent.push({ vehicleId, status: d.status, date: d.dueDate, kind: 'task', due: d });
       else if (d.status === 'ok' && d.daysRemaining !== null && d.daysRemaining <= UPCOMING_HORIZON_DAYS)
         later.push({ vehicleId, status: 'ok', date: d.dueDate, kind: 'task', due: d });
