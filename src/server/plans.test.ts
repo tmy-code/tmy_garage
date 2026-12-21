@@ -122,6 +122,16 @@ describe('spec lines and the plan templates', () => {
     expect((await (await call('PUT', `/api/tasks/${task.id}`, { ...edit, remindersOff: false })).json()).remindersOff).toBe(false);
   });
 
+  it('hides the reminders of a task on their own, leaving the rest of the task alone', async () => {
+    const bike = await createVehicle();
+    const task = await createTask(bike.id, { notes: 'M8' });
+    const put = (id: string, body: object) => call('PUT', `/api/tasks/${id}/reminders`, body);
+    expect(await (await put(task.id, { remindersOff: true })).json()).toEqual({ ...task, remindersOff: true });
+    expect(await (await put(task.id, { remindersOff: false })).json()).toEqual(task);
+    expect((await put(task.id, {})).status).toBe(422);
+    expect((await put('missing', { remindersOff: true })).status).toBe(404);
+  });
+
   it('stores the components of a Service with the price paid, ignoring a link to a part that is gone', async () => {
     const bike = await createVehicle();
     const task = await createTask(bike.id);

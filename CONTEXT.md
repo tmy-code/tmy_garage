@@ -190,7 +190,7 @@ A Component Used as it appears in the Notion journal, linked to the Intervention
 ## Other
 
 **Phone**:
-The Android app. It records Services, Odometer Readings and Fill-ups, and shows everything else read-only. Receipts are added on the desktop.
+The Android app. It records Services, Odometer Readings and Fill-ups, can hide a Task's reminders, and shows everything else read-only. Receipts are added on the desktop.
 
 **Desktop**:
 The web app in a browser, plus Notion. It edits everything else (Vehicle Profile, Plan, Item Specs, Component Specs, Vehicle Items, Templates, Settings) and can still log Services, Odometer Readings and Fill-ups. The split follows the platform, not the screen width.

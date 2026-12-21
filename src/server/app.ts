@@ -23,6 +23,7 @@ import {
   garagePageInput,
   serviceInput,
   taskInput,
+  taskRemindersInput,
   vehicleInput,
   itemSpecInput,
   componentSpecInput,
@@ -672,6 +673,15 @@ export function createApp(db: DatabaseSync, garageId: string = DEFAULT_GARAGE_ID
       }
     });
     return c.json({ copied: add.length }, 201);
+  });
+
+  /** Only this field, so a phone with an old offline copy cannot overwrite the rest of the Task. */
+  app.put('/api/tasks/:id/reminders', async (c) => {
+    const id = c.req.param('id');
+    taskOrThrow(id);
+    const { remindersOff } = await parse(c, taskRemindersInput);
+    db.prepare('UPDATE maintenance_tasks SET reminders_off = ? WHERE id = ?').run(remindersOff ? 1 : 0, id);
+    return c.json(loadTask(id));
   });
 
   app.put('/api/tasks/:id', async (c) => {
