@@ -39,6 +39,7 @@ function TaskList({ due, tasks, owned, snapshot, vehicleId }: { due: DueInfo[]; 
                 {/* A task that is on track needs no label; the text always says what is wrong, never colour alone. */}
                 {owned && d.status !== 'ok' ? <StatusChip status={d.status} /> : null}
                 <span className="due-name">{taskName(task, t)}</span>
+                {task.remindersOff ? <span className="muted"> · {t.vehicle.remindersHidden}</span> : null}
               </div>
               {owned ? <span className="due-text task-due">{[short.when, short.distance].filter(Boolean).join(' · ')}</span> : null}
               <span className="muted task-interval">{describeInterval(task, t)}</span>

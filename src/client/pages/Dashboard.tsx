@@ -151,7 +151,7 @@ function VehicleCard({ vehicle, items, snapshot, today }: { vehicle: Vehicle; it
   const due = items.filter((i) => i.kind !== 'reading');
   // Tasks never done have no due date, so "nothing due" would be a guess: say how many cannot be reminded yet.
   const noHistory = useMemo(
-    () => (vehicle.ownership === 'owned' ? vehicleDue(snapshot, vehicle.id, today).due.filter((d) => d.status === 'unknown').length : 0),
+    () => (vehicle.ownership === 'owned' ? vehicleDue(snapshot, vehicle.id, today).due.filter((d) => d.status === 'unknown' && !snapshot.tasks.find((t) => t.id === d.taskId)?.remindersOff).length : 0),
     [snapshot, vehicle.id, vehicle.ownership, today],
   );
 

@@ -117,6 +117,7 @@ const toTask = (r: Row): MaintenanceTask => ({
   notes: r.notes,
   category: r.category,
   switchedOff: r.switched_off === 1,
+  remindersOff: r.reminders_off === 1,
   templateCode: r.template_code,
   refTaskId: r.ref_task_id,
   notionPlanId: r.notion_plan_id,
@@ -631,9 +632,9 @@ export function createApp(db: DatabaseSync, garageId: string = DEFAULT_GARAGE_ID
     const id = randomUUID();
     db.prepare(
       `INSERT INTO maintenance_tasks
-         (id, vehicle_id, name, name_fr, action, interval_km, interval_months, baseline_date, baseline_odometer, category, notes, switched_off)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(id, vehicleId, t.name, t.nameFr, t.action, t.intervalKm, t.intervalMonths, t.baselineDate, t.baselineOdometer, t.category, t.notes, t.switchedOff ? 1 : 0);
+         (id, vehicle_id, name, name_fr, action, interval_km, interval_months, baseline_date, baseline_odometer, category, notes, switched_off, reminders_off)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(id, vehicleId, t.name, t.nameFr, t.action, t.intervalKm, t.intervalMonths, t.baselineDate, t.baselineOdometer, t.category, t.notes, t.switchedOff ? 1 : 0, t.remindersOff ? 1 : 0);
     return c.json(loadTask(id), 201);
   });
 
@@ -683,9 +684,14 @@ export function createApp(db: DatabaseSync, garageId: string = DEFAULT_GARAGE_ID
     }
     db.prepare(
       `UPDATE maintenance_tasks SET name = ?, name_fr = ?, action = ?, interval_km = ?, interval_months = ?, baseline_date = ?,
-         baseline_odometer = ?, category = ?, notes = ?, switched_off = ?
+         baseline_odometer = ?, category = ?, notes = ?, switched_off = ?, reminders_off = ?
        WHERE id = ?`,
-    ).run(t.name, t.nameFr, t.action, t.intervalKm, t.intervalMonths, t.baselineDate, t.baselineOdometer, t.category, t.notes, t.switchedOff ? 1 : 0, id);
+    ).run(
+      t.name, t.nameFr, t.action, t.intervalKm, t.intervalMonths, t.baselineDate, t.baselineOdometer, t.category, t.notes, t.switchedOff ? 1 : 0,
+      // An older app does not send it: keep what was set.
+      (t.remindersOff ?? row.reminders_off === 1) ? 1 : 0,
+      id,
+    );
     return c.json(loadTask(id));
   });
 

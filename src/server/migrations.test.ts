@@ -345,8 +345,7 @@ describe('migrations', () => {
 
   it('adds an empty ref_purchases table and leaves the legacy purchases alone', () => {
     const path = join(dir, 'garage.sqlite');
-    const latest = (openDatabase(':memory:').prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
-    const old = openDatabase(path, undefined, latest - 5);
+    const old = openDatabase(path, undefined, 42);
     old.exec(`INSERT INTO vehicles (id, garage_id, kind, name) VALUES ('v1', 'default', 'motorcycle', 'Old bike')`);
     old.exec(`INSERT INTO vehicle_parts (id, vehicle_id, name, unit, quantity) VALUES ('p1', 'v1', 'Motul 7100 10W-40', 'litre', 5)`);
     old.exec(`INSERT INTO purchases (id, part_id, vehicle_id, date, quantity, total_paid) VALUES ('b1', 'p1', 'v1', '2026-01-10', 5, 40)`);
@@ -471,11 +470,10 @@ describe('Notion sync migration', () => {
   });
 
   it('lets the catalogue say Nettoyage and Réglage, keeping the catalogue rows already there', () => {
-    const latest = (openDatabase(':memory:').prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
     const dir = mkdtempSync(join(tmpdir(), 'garage-actions-'));
     try {
       const path = join(dir, 'garage.sqlite');
-      const old = openDatabase(path, undefined, latest - 6);
+      const old = openDatabase(path, undefined, 41);
       old.exec(`INSERT INTO ref_tasks (id, garage_id, notion_id, name, action, applicable_if, default_km, category) VALUES ('r1', 'default', 'n1', 'Vidange', 'replace', '["Moto"]', 6000, 'engine')`);
       expect(() => old.exec(`INSERT INTO ref_tasks (id, garage_id, notion_id, name, action) VALUES ('r2', 'default', 'n2', 'Tension', 'adjust')`)).toThrow();
       old.close();
@@ -501,10 +499,9 @@ describe('the glossary rename migration', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-  const latest = () => (openDatabase(':memory:').prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
   const seed = (path: string, backupDir?: string) => {
     // The version just before the rename (the ADR 0009 migration came after it).
-    const old = openDatabase(path, undefined, latest() - 4);
+    const old = openDatabase(path, undefined, 43);
     old.exec(`
       INSERT INTO vehicles (id, garage_id, kind, name, status) VALUES ('v1', 'default', 'car', 'Sold car', 'sold'), ('v2', 'default', 'car', 'Kept car', 'owned');
       INSERT INTO vehicle_consumables (id, garage_id, vehicle_id, notion_id, name, status) VALUES ('vc1', 'default', 'v1', 'n1', 'Huile', 'to_confirm');
@@ -537,9 +534,9 @@ describe('the glossary rename migration', () => {
     const backups = join(dir, 'backups');
     seed(path);
     openDatabase(path, backups).close();
-    const copy = readdirSync(backups).find((f) => f.startsWith(`garage-v${latest() - 4}-`) && f.endsWith('.sqlite'));
+    const copy = readdirSync(backups).find((f) => f.startsWith(`garage-v${43}-`) && f.endsWith('.sqlite'));
     expect(copy).toBeDefined();
-    const saved = openDatabase(join(backups, copy!), undefined, latest() - 4);
+    const saved = openDatabase(join(backups, copy!), undefined, 43);
     expect(saved.prepare('SELECT status FROM vehicles WHERE id = ?').get('v1')).toEqual({ status: 'sold' });
     expect(saved.prepare('SELECT status FROM vehicle_specs').all()).toEqual([{ status: 'confirmed' }]);
     saved.close();
@@ -567,8 +564,7 @@ describe('the Item Spec migration (ADR 0009)', () => {
     const dir = mkdtempSync(join(tmpdir(), 'garage-itemspec-'));
     try {
       const path = join(dir, 'garage.sqlite');
-      const latest = (openDatabase(':memory:').prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
-      const old = openDatabase(path, undefined, latest - 3);
+      const old = openDatabase(path, undefined, 44);
       old.exec(`INSERT INTO vehicles (id, garage_id, kind, name) VALUES ('v1', 'default', 'motorcycle', 'Old bike')`);
       old.exec(`INSERT INTO spec_lines (id, vehicle_id, label, value, spec_group, sort) VALUES ('s1', 'v1', 'Engine oil', '10W-40', 'fluids', 0)`);
       old.exec(`INSERT INTO vehicle_parts (id, vehicle_id, name, unit, quantity, spec_line_id) VALUES ('p1', 'v1', 'Motul 7100 10W-40', 'litre', 5, 's1')`);

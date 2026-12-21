@@ -105,6 +105,12 @@ describe('upcoming', () => {
     expect(upcoming(s, TODAY)).toEqual([]);
   });
 
+  it('leaves out Tasks whose reminders the owner hid', () => {
+    const hidden = { ...task('hidden', 'car', '2025-09-01'), remindersOff: true };
+    const s = snapshot([vehicle('car')], [hidden, task('shown', 'car', '2025-09-01')], [reading('car')]);
+    expect(ids(upcoming(s, TODAY))).toEqual(['shown']);
+  });
+
   it('ends with a reminder for each Vehicle whose odometer reading is missing or stale', () => {
     const s = snapshot(
       [vehicle('car'), vehicle('bike'), vehicle('van')],

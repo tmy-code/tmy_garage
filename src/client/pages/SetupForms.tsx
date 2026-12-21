@@ -343,6 +343,7 @@ export function TaskForm({ vehicle, snapshot, existing }: { vehicle: Vehicle; sn
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [category, setCategory] = useState<PartCategory | null>(existing?.category ?? null);
   const [switchedOff, setSwitchedOff] = useState(existing?.switchedOff ?? false);
+  const [remindersOff, setRemindersOff] = useState(existing?.remindersOff ?? false);
   const { error, disabled, run } = useSubmit();
   const back = `/vehicles/${vehicle.id}`;
   // A Task that follows the Notion catalogue: its name, action, intervals and notes are Notion's and are sent back unchanged.
@@ -362,6 +363,7 @@ export function TaskForm({ vehicle, snapshot, existing }: { vehicle: Vehicle; sn
         category,
         notes,
         switchedOff,
+        remindersOff,
       };
       if (body.intervalKm === null && body.intervalMonths === null) throw new Error(t.setup.needInterval);
       if (body.baselineOdometer !== null && body.baselineDate === null) throw new Error(t.setup.needBaselineDate);
@@ -477,6 +479,15 @@ export function TaskForm({ vehicle, snapshot, existing }: { vehicle: Vehicle; sn
             <span>
               {t.setup.switchedOff}
               <span className="muted"> · {t.setup.switchedOffHint}</span>
+            </span>
+          </label>
+        ) : null}
+        {existing ? (
+          <label className={`check ${remindersOff ? 'check-on' : ''}`}>
+            <input type="checkbox" checked={remindersOff} onChange={(e) => setRemindersOff(e.target.checked)} />
+            <span>
+              {t.setup.remindersOff}
+              <span className="muted"> · {t.setup.remindersOffHint}</span>
             </span>
           </label>
         ) : null}

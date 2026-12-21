@@ -134,6 +134,8 @@ export const taskInput = z
     notes: optionalText(20_000),
     /** Paused on this Vehicle: no status. */
     switchedOff: z.boolean().default(false),
+    /** Reminders hidden; left out by an older app, which keeps the stored value. */
+    remindersOff: z.boolean().optional(),
     action: taskAction.default('replace'),
   })
   .refine((t) => t.intervalKm !== null || t.intervalMonths !== null, {

@@ -162,6 +162,7 @@ Which Spec Line went to which Notion page in the one-off move, so it never makes
 | `category` | `engine`, `transmission`, `brakes`, `chassis`, `electrical`, `cooling_climate`, `other`. Empty = `other`. |
 | `notes` | Instructions, torque values, part codes, links. |
 | `switched_off` | Required, yes/no. Paused: no Due Date. |
+| `reminders_off` | Required, yes/no. Reminders hidden: the Due Date still shows on the Vehicle's page, but the Task is left off the dashboard and gets no Todoist task (an open one is completed). An older app that does not send it keeps the stored value. |
 | `template_code` | The Plan Template it came from, empty for the owner's own. Shown as a "Standard" badge. Unique per Vehicle. |
 | `ref_task_id` | → `ref_tasks`. Set when the Task follows the Notion catalogue: its `name`, `name_fr`, `action`, intervals and `notes` are then Notion's (read-only in the app, 409 `notion_owned`); `switched_off` and the baseline stay the app's, and so does `category` unless the catalogue task has one (then each sync sets it). Unique per Vehicle. |
 | `notion_plan_id` | The Notion Plan page behind a linked Task, empty until one exists. Unique. |
