@@ -629,6 +629,32 @@ function TaskNeeds({ task, vehicle, snapshot }: { task: MaintenanceTask; vehicle
   );
 }
 
+/** Hides or shows a Task's reminders. The one part of a Task the phone can change (ADR 0009). */
+function RemindersToggle({ task }: { task: MaintenanceTask }) {
+  const t = useT();
+  const { error, busy, disabled, run } = useSubmit();
+  return (
+    <>
+      <label className={`check ${task.remindersOff ? 'check-on' : ''}`}>
+        <input
+          type="checkbox"
+          checked={task.remindersOff ?? false}
+          disabled={disabled}
+          onChange={(e) => {
+            const remindersOff = e.target.checked;
+            void run(() => online('PUT', `/api/tasks/${task.id}/reminders`, { remindersOff }));
+          }}
+        />
+        <span>
+          {t.setup.remindersOff}
+          <span className="muted"> · {disabled && !busy ? t.needsConnection : t.setup.remindersOffHint}</span>
+        </span>
+      </label>
+      <FormError error={error} />
+    </>
+  );
+}
+
 export function TaskPage({ task, vehicle, snapshot }: { task: MaintenanceTask; vehicle: Vehicle; snapshot: Snapshot }) {
   const t = useT();
   const today = todayIso();
@@ -663,6 +689,7 @@ export function TaskPage({ task, vehicle, snapshot }: { task: MaintenanceTask; v
             <StatusChip status={due.status} /> <span>{describeDue(due, t)}</span>
           </p>
         ) : null}
+        {owned && !task.switchedOff ? <RemindersToggle task={task} /> : null}
         {owned ? (
           <a className="button button-primary button-block" href={`#/vehicles/${vehicle.id}/service/${task.id}`}>
             {t.vehicle.logService}

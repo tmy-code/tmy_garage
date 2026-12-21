@@ -143,6 +143,8 @@ export const taskInput = z
     path: ['intervalKm'],
   });
 
+export const taskRemindersInput = z.object({ remindersOff: z.boolean() });
+
 export const copyTasksInput = z.object({ fromVehicleId: z.string().min(1) });
 
 export const mergeTaskInput = z.object({ intoTaskId: z.string().min(1) });
