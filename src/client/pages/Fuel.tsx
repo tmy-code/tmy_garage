@@ -216,13 +216,14 @@ export function FillupForm({ vehicle, snapshot, existing }: { vehicle: Vehicle; 
   return (
     <Layout title={existing ? t.fuel.titleEdit : t.fuel.titleNew(vehicle.name)} back={back} entry>
       <form onSubmit={submit} className="form" noValidate>
-        <div className="segmented" role="radiogroup" aria-label={t.fuel.tankLabel} onKeyDown={segmentedKeys}>
+        <div className="segmented" role="radiogroup" aria-label={t.fuel.tankLabel} aria-describedby="tank-hint" onKeyDown={segmentedKeys}>
           {([true, false] as const).map((full) => (
             <button type="button" key={String(full)} role="radio" aria-checked={fullTank === full} className={fullTank === full ? 'on' : ''} onClick={() => setFullTank(full)}>
               {full ? t.fuel.fullTank : t.fuel.topUp}
             </button>
           ))}
         </div>
+        <p id="tank-hint" className="muted">{fullTank ? t.fuel.fullTankHint : t.fuel.topUpHint}</p>
         <Field label={t.fuel.date} error={dateError}>
           <input ref={dateInput} type="date" value={date} max={today} onChange={(e) => { setDate(e.target.value); setDateError(null); }} required />
         </Field>
