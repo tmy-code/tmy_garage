@@ -4,6 +4,9 @@
 # a prerelease: the app asks GitHub for /releases/latest, which skips prereleases.
 # The APK holds nothing personal: the server's address is typed in the app. The signing key comes from the repo's
 # secrets, set once with <workspace>\infra\android\new-signing-key.ps1.
+# When a merge publishes: at once if a pull request since the last release has the "bug" label or if API_VERSION changed
+# (the NAS server updates at once, so the app must follow). Everything else waits for
+# weekly-release.yml on Sunday. Running this workflow by hand publishes now.
 name: Android app
 
 on:
@@ -13,6 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write # keeps weekly-release.yml enabled
   contents: write # creates the Release
   pull-requests: read # release notes use the pull request titles
 
@@ -24,13 +28,44 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      PUBLISH: ${{ github.event_name != 'pull_request' }}
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       ANDROID_VERSION_NAME: 1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # the full history, to find the previous release tag
+
+      - name: Decide whether to publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publish=false
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            publish=true
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            prev=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_SHA^" 2>/dev/null || true)
+            if [ -z "$prev" ]; then
+              publish=true
+            elif ! git diff --quiet "$prev" "$GITHUB_SHA" -- src/shared/api-version.ts; then
+              publish=true
+            else
+              # Every commit since the last release, not only this one: a queued run can be replaced by a newer one.
+              for sha in $(git rev-list --no-merges "$prev..$GITHUB_SHA"); do
+                labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/pulls" -q '.[].labels[].name')
+                if grep -qx bug <<< "$labels"; then publish=true; break; fi
+              done
+            fi
+          fi
+          echo "PUBLISH=$publish" >> "$GITHUB_ENV"
+          echo "Publish a release: $publish" >> "$GITHUB_STEP_SUMMARY"
+
+      # GitHub turns off scheduled workflows in a public repo after 60 days without activity: turn it back on at each merge.
+      - name: Keep the weekly release enabled
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable weekly-release.yml
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24

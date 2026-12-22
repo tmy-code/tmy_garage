@@ -1,0 +1,32 @@
+# Every Sunday morning, publishes in one release what was merged since the last one (android.yml does the build). Nothing to
+# publish when only docs, workflows or assistant settings changed.
+# Kept apart from android.yml because GitHub turns off a scheduled workflow after 60 days without activity in the repo.
+name: Weekly release
+
+on:
+  schedule:
+    - cron: '17 5 * * 0' # 06:17 in Paris in winter, 07:17 in summer
+  workflow_dispatch:
+
+permissions:
+  actions: write # starts android.yml
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the full history, to find the previous release tag
+      - name: Publish if the app changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*')
+          if git diff --quiet "$prev" HEAD -- . ':!*.md' ':!.github' ':!.claude' ':!.agents' ':!.codex'; then
+            echo "Nothing new in the app since $prev." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh workflow run android.yml --ref main
+            echo "Release started: the app changed since $prev." >> "$GITHUB_STEP_SUMMARY"
+          fi
