@@ -55,12 +55,12 @@ describe('services and readings (replayed by the offline send queue)', () => {
     expect((await call('PUT', '/api/services/svc-00001', { ...body, vehicleId: b.id, taskIds: [taskB.id] })).status).toBe(409);
   });
 
-  it('answers 422 when a Task that counts distance is ticked without an odometer', async () => {
+  it('accepts a Service without an odometer even when its Task counts distance: the owner may not know it any more', async () => {
     const bike = await createVehicle();
     const task = await createTask(bike.id, { name: 'Chain', intervalKm: 10000 });
     const res = await call('PUT', '/api/services/svc-00001', { id: 'svc-00001', vehicleId: bike.id, date: '2026-10-01', taskIds: [task.id] });
-    expect(res.status).toBe(422);
-    expect(await res.json()).toEqual({ error: 'odometer: The odometer is needed when a ticked Task counts distance' });
+    expect(res.status).toBe(200);
+    expect((await snapshot()).services).toMatchObject([{ id: 'svc-00001', odometer: null, taskIds: [task.id] }]);
   });
 
   it('stores Odometer Readings idempotently', async () => {

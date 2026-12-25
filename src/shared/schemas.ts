@@ -262,7 +262,7 @@ export const serviceInput = z
   id: clientId,
   vehicleId: z.string().min(1),
   date: isoDate,
-  // Left out when the Service's Tasks are all time-based; the form asks for it when one counts distance.
+  // Left out when the Service's Tasks are all time-based, or when the owner no longer knows it (the form asks).
   odometer: odometer.nullish().transform((v) => v ?? null),
   taskIds: z.array(z.string().min(1)).default([]),
   // A repair outside the plan has a title and a category instead of Tasks.

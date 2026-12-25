@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { todayIso } from '../../shared/dates.ts';
 import { checkOdometer, findDuplicateService } from '../../shared/consistency.ts';
-import { pointsOf, readingOn, vehicleDue } from '../../shared/due.ts';
+import { estimateOdometerAt, estimationPoints, pointsOf, readingOn, vehicleDue } from '../../shared/due.ts';
 import { PART_CATEGORIES, catalogueOf, type PartCategory } from '../../shared/catalogue.ts';
 import { logService, type ServiceLoggingError } from '../../shared/service-logging.ts';
 import { buyStates } from '../../shared/purchases.ts';
@@ -10,7 +10,7 @@ import type { PartUnit, PerformedBy, ServiceKind } from '../../shared/schemas.ts
 import type { OdometerReading, ComponentUsed, Service, Snapshot, Vehicle, VehicleItem } from '../../shared/types.ts';
 import { newId } from '../api.ts';
 import { confirmDelete, ConsistencyWarnings, Field, FormError, Layout, segmentedKeys, StatusChip } from '../components.tsx';
-import { formatKm, formatMoney, formatQuantity, matchesQuery, parseNumber, taskName } from '../format.ts';
+import { formatAboutKm, formatKm, formatMoney, formatQuantity, matchesQuery, parseNumber, taskName } from '../format.ts';
 import { showToast } from '../feedback.ts';
 import { useT, type Messages } from '../i18n.ts';
 import { isDesktop } from '../native.ts';
@@ -117,6 +117,10 @@ export function ServiceForm({
   // A new Service starts from the odometer logged that day, when there is one; the owner can still change it.
   const initialLogged = existing ? null : readingOn(snapshot, vehicle.id, date);
   const [odometerText, setOdometerText] = useState(existing ? String(existing.odometer ?? '') : initialLogged === null ? '' : String(initialLogged));
+  // Saved without an odometer though a Task counts distance: the owner had said it was not known.
+  const [kmUnknown, setKmUnknown] = useState(
+    existing !== undefined && existing.odometer === null && existing.taskIds.some((id) => tasks.get(id)?.intervalKm != null),
+  );
   const [fromLog, setFromLog] = useState<string | null>(initialLogged === null ? null : String(initialLogged));
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(existing?.taskIds ?? due.filter((d) => d.taskId === preselect).map((d) => d.taskId)),
@@ -141,14 +145,19 @@ export function ServiceForm({
   const odometerInput = useRef<HTMLInputElement>(null);
   const tasksField = useRef<HTMLFieldSetElement>(null);
 
-  const odometer = parseNumber(odometerText);
-  // Only for the hint: a ticked Task that counts distance. Whether the odometer is required is decided by logService.
+  const odometer = kmUnknown ? null : parseNumber(odometerText);
+  // A ticked Task that counts distance: the odometer is asked for, unless the owner says it is not known any more.
   const countsDistance = [...selected].some((id) => tasks.get(id)?.intervalKm != null);
   const validOdometer = odometer !== null && Number.isInteger(odometer) && odometer >= 0 ? odometer : null;
   // Warnings only: a value that looks off can still be saved.
   const check = useMemo(
     () => (validOdometer === null ? null : checkOdometer(pointsOf(snapshot, vehicle.id, existing?.id), { date, odometer: validOdometer })),
     [snapshot, vehicle.id, existing?.id, date, validOdometer],
+  );
+  // Shown, never saved: the Due Dates work it out again from the log each time, so it gets better with more readings.
+  const estimatedKm = useMemo(
+    () => (kmUnknown && date !== '' ? estimateOdometerAt(estimationPoints(snapshot, vehicle.id, existing?.id), date) : null),
+    [snapshot, vehicle.id, existing?.id, date, kmUnknown],
   );
   const duplicate = useMemo(
     () => findDuplicateService(snapshot.services, { vehicleId: vehicle.id, date, odometer: validOdometer }, existing?.id),
@@ -249,6 +258,7 @@ export function ServiceForm({
     setError(null);
     // Each problem is shown next to its field, and the first one is brought into view.
     const badOdometerText = odometer !== null && (Number.isNaN(odometer) || odometer < 0 || !Number.isInteger(odometer));
+    const missingOdometer = odometer === null && countsDistance && !kmUnknown;
     const totalCost = parseNumber(costText);
     const costBad = totalCost !== null && (Number.isNaN(totalCost) || totalCost < 0);
     let componentsUsed: ComponentUsed[] = [];
@@ -280,11 +290,11 @@ export function ServiceForm({
     );
     const errs: ServiceLoggingError[] = r.ok ? [] : r.errors;
     const has = (code: ServiceLoggingError['code']) => errs.some((e) => e.code === code);
-    setOdometerError(badOdometerText ? t.service.errorOdometer : has('odometer-needed') ? t.service.needsOdometer : null);
+    setOdometerError(badOdometerText ? t.service.errorOdometer : missingOdometer ? t.service.needsOdometer : null);
     setTasksError(has('maintenance-needs-task') ? t.service.errorTasks : null);
     setTitleError(has('repair-needs-title') ? t.service.errorTitle : null);
     if (has('task-not-on-vehicle')) setError(t.service.errorTaskGone);
-    if (badOdometerText || has('odometer-needed')) {
+    if (badOdometerText || missingOdometer) {
       odometerInput.current?.focus();
       odometerInput.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return;
@@ -324,6 +334,74 @@ export function ServiceForm({
       <form onSubmit={submit} className="form form-wide">
         <div className="form-columns">
           <div className="form">
+            {/* First on the page: on a phone the task list below is long. */}
+            <div className="row">
+              <Field label={t.service.date} hint={kmUnknown ? t.service.roughDate : undefined}>
+                <input
+                  type="date"
+                  value={date}
+                  max={today}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDate(next);
+                    // Follow the date while the km is empty or still the value taken from the log; never overwrite typing.
+                    if (!existing && (odometerText === '' || odometerText === fromLog)) {
+                      const logged = next === '' ? null : readingOn(snapshot, vehicle.id, next);
+                      setOdometerText(logged === null ? '' : String(logged));
+                      setFromLog(logged === null ? null : String(logged));
+                    }
+                  }}
+                  required
+                />
+              </Field>
+              <Field
+                label={t.service.odometer}
+                error={odometerError}
+                hint={
+                  kmUnknown
+                    ? estimatedKm === null
+                      ? t.service.noEstimate
+                      : t.service.estimated(formatAboutKm(estimatedKm))
+                    : [
+                        fromLog !== null && odometerText === fromLog
+                          ? t.service.odometerFromLog
+                          : usage.latest
+                            ? t.service.lastReading(formatKm(usage.latest.odometer))
+                            : null,
+                        countsDistance || selected.size === 0 ? null : t.service.odometerOptional,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || undefined
+                }
+              >
+                <input
+                  ref={odometerInput}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={kmUnknown ? '' : odometerText}
+                  disabled={kmUnknown}
+                  onChange={(e) => {
+                    setOdometerText(e.target.value);
+                    setOdometerError(null);
+                  }}
+                  placeholder={kmUnknown ? t.service.unknown : t.service.example}
+                  aria-invalid={odometerError ? true : undefined}
+                />
+              </Field>
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={kmUnknown}
+                onChange={(e) => {
+                  setKmUnknown(e.target.checked);
+                  setOdometerError(null);
+                }}
+              />
+              <span>{t.service.odometerUnknown}</span>
+            </label>
+            <ConsistencyWarnings check={check} duplicate={duplicate} />
+
             <div className="segmented" role="radiogroup" aria-label={t.service.kind} onKeyDown={segmentedKeys}>
               {(['maintenance', 'repair'] as const).map((k) => (
                 <button type="button" key={k} role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
@@ -384,52 +462,6 @@ export function ServiceForm({
               buy={buy}
               onAdd={addForType}
             />
-
-            <Field label={t.service.date}>
-              <input
-                type="date"
-                value={date}
-                max={today}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setDate(next);
-                  // Follow the date while the km is empty or still the value taken from the log; never overwrite typing.
-                  if (!existing && (odometerText === '' || odometerText === fromLog)) {
-                    const logged = next === '' ? null : readingOn(snapshot, vehicle.id, next);
-                    setOdometerText(logged === null ? '' : String(logged));
-                    setFromLog(logged === null ? null : String(logged));
-                  }
-                }}
-                required
-              />
-            </Field>
-            <Field
-              label={t.service.odometer}
-              error={odometerError}
-              hint={
-                [
-                  fromLog !== null && odometerText === fromLog ? t.service.odometerFromLog : null,
-                  usage.latest ? t.service.lastReading(formatKm(usage.latest.odometer)) : null,
-                  countsDistance || selected.size === 0 ? null : t.service.odometerOptional,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || undefined
-              }
-            >
-              <input
-                ref={odometerInput}
-                inputMode="numeric"
-                autoComplete="off"
-                value={odometerText}
-                onChange={(e) => {
-                  setOdometerText(e.target.value);
-                  setOdometerError(null);
-                }}
-                placeholder={t.service.example}
-                aria-invalid={odometerError ? true : undefined}
-              />
-            </Field>
-            <ConsistencyWarnings check={check} duplicate={duplicate} />
 
             <div className="row">
               <Field label={t.service.performedBy}>

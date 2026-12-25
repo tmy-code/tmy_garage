@@ -794,6 +794,12 @@ textarea {
   width: 100%;
 }
 
+input:disabled,
+input:disabled::placeholder {
+  color: var(--disabled);
+  cursor: not-allowed;
+}
+
 .row {
   display: flex;
   gap: 12px;

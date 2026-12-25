@@ -28,7 +28,13 @@ export interface DueInfo {
   taskId: string;
   status: DueStatus;
   /** A baseline may have a date but no odometer value. */
-  lastDone: { date: IsoDate; odometer: number | null; source: 'service' | 'baseline' } | null;
+  lastDone: {
+    date: IsoDate;
+    odometer: number | null;
+    /** Set when a Service that did a distance Task has no odometer: a guess, kept apart so it is never shown or sent as a logged value. */
+    estimatedOdometer?: number;
+    source: 'service' | 'baseline';
+  } | null;
   timeDueDate: IsoDate | null;
   dueOdometer: number | null;
   /** Projected date the Vehicle reaches dueOdometer. */
@@ -112,6 +118,17 @@ export function pointsOf(snapshot: Snapshot, vehicleId: string, exceptId?: strin
   ].map(({ date, odometer }) => ({ date, odometer }));
 }
 
+/**
+ * The points to estimate a past odometer from: the logged ones, and 0 km on the day the Vehicle went on the road,
+ * so that a date before the first reading is not a blind guess. Empty when nothing was logged.
+ */
+export function estimationPoints(snapshot: Snapshot, vehicleId: string, exceptId?: string): OdometerPoint[] {
+  const points = pointsOf(snapshot, vehicleId, exceptId);
+  const start = snapshot.vehicles.find((v) => v.id === vehicleId)?.firstRegistrationDate;
+  if (!start || points.length === 0 || points.some((p) => p.date <= start)) return points;
+  return [{ date: start, odometer: 0 }, ...points];
+}
+
 export function usageOf(snapshot: Snapshot, vehicleId: string): Usage {
   return estimateUsage(pointsOf(snapshot, vehicleId));
 }
@@ -133,12 +150,15 @@ function lastDoneOf(task: MaintenanceTask, services: Service[]): DueInfo['lastDo
   return null;
 }
 
-export function computeDue(task: MaintenanceTask, services: Service[], usage: Usage, today: IsoDate): DueInfo {
+export function computeDue(task: MaintenanceTask, services: Service[], usage: Usage, today: IsoDate, estimateFrom: OdometerPoint[] = []): DueInfo {
   const lastDone = lastDoneOf(task, services);
   const interval = effectiveInterval(task);
+  if (lastDone?.source === 'service' && lastDone.odometer === null && interval.km !== null) {
+    lastDone.estimatedOdometer = estimateOdometerAt(estimateFrom, lastDone.date) ?? undefined;
+  }
+  const doneAt = lastDone?.odometer ?? lastDone?.estimatedOdometer ?? null;
   const timeDueDate = lastDone && interval.months !== null ? addMonths(lastDone.date, interval.months) : null;
-  const dueOdometer =
-    lastDone && lastDone.odometer !== null && interval.km !== null ? lastDone.odometer + interval.km : null;
+  const dueOdometer = doneAt !== null && interval.km !== null ? doneAt + interval.km : null;
 
   let distanceDueDate: IsoDate | null = null;
   if (dueOdometer !== null && usage.latest) {
@@ -205,9 +225,10 @@ export function compareDue(a: DueInfo, b: DueInfo): number {
 export function vehicleDue(snapshot: Snapshot, vehicleId: string, today: IsoDate): { usage: Usage; due: DueInfo[] } {
   const usage = usageOf(snapshot, vehicleId);
   const services = snapshot.services.filter((s) => s.vehicleId === vehicleId);
+  const estimateFrom = estimationPoints(snapshot, vehicleId);
   const due = snapshot.tasks
     .filter((t) => t.vehicleId === vehicleId)
-    .map((t) => (isPaused(snapshot, t) ? pausedDue(t, services) : computeDue(t, services, usage, today)))
+    .map((t) => (isPaused(snapshot, t) ? pausedDue(t, services) : computeDue(t, services, usage, today, estimateFrom)))
     .sort(compareDue);
   return { usage, due };
 }

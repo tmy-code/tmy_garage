@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { todayIso } from '../../shared/dates.ts';
-import { estimateOdometerAt, pointsOf, vehicleDue, type DueInfo, type OdometerPoint } from '../../shared/due.ts';
+import { estimateOdometerAt, estimationPoints, vehicleDue, type DueInfo, type OdometerPoint } from '../../shared/due.ts';
 import { buyStates } from '../../shared/purchases.ts';
 import { groupByCategory } from '../../shared/workshop.ts';
 import type { PerformedBy } from '../../shared/schemas.ts';
 import type { ComponentUsed, MaintenanceTask, Snapshot, Vehicle } from '../../shared/types.ts';
 import { BuyChips, confirmDelete, DesktopOnlyNote, EditHint, Field, FormError, Layout, segmentedKeys, StatusChip, useWide } from '../components.tsx';
-import { describeDueShort, describeInterval, formatDate, formatKm, formatMoney, parseNumber, taskName } from '../format.ts';
+import { describeDueShort, describeInterval, formatAboutKm, formatDate, formatKm, formatMoney, parseNumber, taskName } from '../format.ts';
 import { useT } from '../i18n.ts';
 import { makeAsName, VehicleIcon } from '../brands.tsx';
 import { Icon } from '../icons.tsx';
@@ -49,6 +49,7 @@ function TaskList({ due, tasks, owned, snapshot, vehicleId }: { due: DueInfo[]; 
                 <span className="muted task-last">
                   {t.vehicle.lastDone(formatDate(d.lastDone.date, t))}
                   {d.lastDone.odometer !== null ? ` ${t.due.at(formatKm(d.lastDone.odometer))}` : ''}
+                  {d.lastDone.estimatedOdometer !== undefined ? ` ${t.due.at(formatAboutKm(d.lastDone.estimatedOdometer))}` : ''}
                   {d.lastDone.source === 'baseline' ? t.vehicle.beforeTracking : ''}
                 </span>
               ) : null}
@@ -443,7 +444,7 @@ export function VehiclePage({ vehicle, snapshot, openSetup = false }: { vehicle:
               <>
                 {noRecord.length > 0 ? (
                   <div ref={setupBlock}>
-                    <SetupTasks due={noRecord} tasks={tasks} today={today} points={pointsOf(snapshot, vehicle.id)} open={openSetup || groups.groups.length === 0} firstRegistrationDate={vehicle.firstRegistrationDate} />
+                    <SetupTasks due={noRecord} tasks={tasks} today={today} points={estimationPoints(snapshot, vehicle.id)} open={openSetup || groups.groups.length === 0} firstRegistrationDate={vehicle.firstRegistrationDate} />
                   </div>
                 ) : null}
                 {groups.groups.map((g) => (

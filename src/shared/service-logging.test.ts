@@ -6,12 +6,10 @@ import type { ComponentUsed, Service } from './types.ts';
 const VEHICLE = 'vehicle-0001';
 
 const tasks: ServiceLoggingContext['tasks'] = [
-  { id: 'task-km-01', intervalKm: 10_000, templateCode: null },
-  { id: 'task-km-02', intervalKm: 5_000, templateCode: null },
-  { id: 'task-time-01', intervalKm: null, templateCode: null },
-  { id: 'task-time-02', intervalKm: null, templateCode: null },
-  { id: 'task-seals-1', intervalKm: null, templateCode: 'moto_fork_seals' },
-  { id: 'task-forkoil', intervalKm: null, templateCode: 'moto_fork_oil' },
+  { id: 'task-time-01', templateCode: null },
+  { id: 'task-time-02', templateCode: null },
+  { id: 'task-seals-1', templateCode: 'moto_fork_seals' },
+  { id: 'task-forkoil', templateCode: 'moto_fork_oil' },
 ];
 
 const context = (items: ServiceLoggingContext['items'] = []): ServiceLoggingContext => ({ tasks, items, catalogue: BUILT_IN_CATALOGUE });
@@ -69,20 +67,7 @@ describe('logService errors', () => {
     expect(result).toEqual({ ok: false, errors: [{ code: 'maintenance-needs-task' }] });
   });
 
-  it('asks for the odometer when a ticked Task counts distance', () => {
-    const result = logService(context(), draft({ odometer: null, taskIds: ['task-km-01', 'task-time-01', 'task-km-02'] }), options());
-    expect(result).toEqual({ ok: false, errors: [{ code: 'odometer-needed', taskIds: ['task-km-01', 'task-km-02'] }] });
-  });
-
   it('reports the errors in order', () => {
-    const result = logService(context(), draft({ odometer: null, taskIds: ['elsewhere', 'task-km-01'] }), options());
-    expect(result).toEqual({
-      ok: false,
-      errors: [
-        { code: 'task-not-on-vehicle', taskId: 'elsewhere' },
-        { code: 'odometer-needed', taskIds: ['task-km-01'] },
-      ],
-    });
     const repair = logService(context(), draft({ kind: 'repair', taskIds: ['elsewhere'], title: null }), options());
     expect(repair).toEqual({
       ok: false,
@@ -90,7 +75,7 @@ describe('logService errors', () => {
     });
   });
 
-  it('accepts no odometer when every ticked Task is time-based', () => {
+  it('accepts no odometer', () => {
     const result = ok(logService(context(), draft({ odometer: null, taskIds: ['task-time-01', 'task-time-02'] }), options()));
     expect(result.service.odometer).toBeNull();
   });
