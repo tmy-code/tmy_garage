@@ -6,7 +6,7 @@
 # secrets, set once with <workspace>\infra\android\new-signing-key.ps1.
 # When a merge publishes: at once if a pull request since the last release has the "bug" label or if API_VERSION changed
 # (the NAS server updates at once, so the app must follow). Everything else waits for
-# weekly-release.yml on Sunday. Running this workflow by hand publishes now.
+# daily-release.yml the next morning. Running this workflow by hand publishes now.
 name: Android app
 
 on:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write # keeps weekly-release.yml enabled
+  actions: write # keeps daily-release.yml enabled
   contents: write # creates the Release
   pull-requests: read # release notes use the pull request titles
 
@@ -60,11 +60,11 @@ jobs:
           echo "Publish a release: $publish" >> "$GITHUB_STEP_SUMMARY"
 
       # GitHub turns off scheduled workflows in a public repo after 60 days without activity: turn it back on at each merge.
-      - name: Keep the weekly release enabled
+      - name: Keep the daily release enabled
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow enable weekly-release.yml
+        run: gh workflow enable daily-release.yml
 
       - uses: actions/setup-node@v4
         with:
