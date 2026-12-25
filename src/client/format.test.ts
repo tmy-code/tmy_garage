@@ -82,6 +82,7 @@ describe('a Service logged without its odometer', () => {
     const estimated: DueInfo = { ...due, lastDone: { date: '2026-04-01', odometer: null, estimatedOdometer: 18_013, source: 'service' }, dueOdometer: 24_013, kmRemaining: 1_187 };
     expect(plain(describeDue(estimated, fr))).toBe('Échéance ≈ 14 mars 2027 (dans 141 jours) · à ≈ 24 000 km (encore ≈ 1 200 km)');
     expect(plain(describeKmLeft({ ...estimated, kmRemaining: -300 }, fr)!)).toBe('≈ 300 km de dépassement');
+    expect(plain(describeKmLeft({ ...estimated, kmRemaining: -30 }, fr)!)).toBe('≈ 100 km de dépassement');
   });
 });
 

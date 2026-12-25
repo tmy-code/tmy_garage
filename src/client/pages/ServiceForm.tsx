@@ -363,8 +363,11 @@ export function ServiceForm({
                       ? t.service.noEstimate
                       : t.service.estimated(formatAboutKm(estimatedKm))
                     : [
-                        fromLog !== null && odometerText === fromLog ? t.service.odometerFromLog : null,
-                        usage.latest ? t.service.lastReading(formatKm(usage.latest.odometer)) : null,
+                        fromLog !== null && odometerText === fromLog
+                          ? t.service.odometerFromLog
+                          : usage.latest
+                            ? t.service.lastReading(formatKm(usage.latest.odometer))
+                            : null,
                         countsDistance || selected.size === 0 ? null : t.service.odometerOptional,
                       ]
                         .filter(Boolean)

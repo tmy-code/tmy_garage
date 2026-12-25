@@ -130,7 +130,9 @@ function formatDueKm(due: DueInfo, km: number): string {
 /** How far until the task is due, e.g. "3 035 km left" or "300 km over"; null when it does not count distance. */
 export function describeKmLeft(due: DueInfo, m: Messages = messages()): string | null {
   if (due.kmRemaining === null) return null;
-  const km = formatDueKm(due, Math.abs(due.kmRemaining));
+  const gap = Math.abs(due.kmRemaining);
+  // An estimate is rounded to the hundred: a small gap must not read "0 km over".
+  const km = due.lastDone?.estimatedOdometer === undefined ? formatKm(gap) : formatAboutKm(Math.max(100, gap));
   return due.kmRemaining < 0 ? m.due.over(km) : m.due.left(km);
 }
 
