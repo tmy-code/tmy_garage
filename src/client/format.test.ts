@@ -4,6 +4,7 @@ import type { MaintenanceTask } from '../shared/types.ts';
 import {
   describeDue,
   describeDueShort,
+  describeKmLeft,
   formatDueIn,
   describeInterval,
   formatDate,
@@ -73,6 +74,14 @@ describe('format in both languages', () => {
     const overdue = { ...due, status: 'overdue' as const, daysRemaining: -1, kmRemaining: -300 };
     expect(plain(describeDue(overdue, en))).toBe('Was due ≈ 14 Mar 2027 (Overdue by 1 day) · at 24 000 km (300 km over)');
     expect(plain(describeDue(overdue, fr))).toBe('Échéance ≈ 14 mars 2027 (En retard de 1 jour) · à 24 000 km (300 km de dépassement)');
+  });
+});
+
+describe('a Service logged without its odometer', () => {
+  it('marks every distance counted from the estimate', () => {
+    const estimated: DueInfo = { ...due, lastDone: { date: '2026-04-01', odometer: null, estimatedOdometer: 18_013, source: 'service' }, dueOdometer: 24_013, kmRemaining: 1_187 };
+    expect(plain(describeDue(estimated, fr))).toBe('Échéance ≈ 14 mars 2027 (dans 141 jours) · à ≈ 24 000 km (encore ≈ 1 200 km)');
+    expect(plain(describeKmLeft({ ...estimated, kmRemaining: -300 }, fr)!)).toBe('≈ 300 km de dépassement');
   });
 });
 

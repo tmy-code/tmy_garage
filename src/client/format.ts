@@ -117,6 +117,23 @@ export function describeEvery(km: number | null, months: number | null, m: Messa
   return m.due.every(intervalParts(km, months, m));
 }
 
+/** An estimated distance, to the nearest hundred so it does not look exact: "≈ 11 200 km". */
+export function formatAboutKm(km: number): string {
+  return `≈\u00a0${formatKm(Math.round(km / 100) * 100)}`;
+}
+
+/** A distance of a due task: "≈" when it is counted from an estimated odometer (the Service was logged without one). */
+function formatDueKm(due: DueInfo, km: number): string {
+  return due.lastDone?.estimatedOdometer === undefined ? formatKm(km) : formatAboutKm(km);
+}
+
+/** How far until the task is due, e.g. "3 035 km left" or "300 km over"; null when it does not count distance. */
+export function describeKmLeft(due: DueInfo, m: Messages = messages()): string | null {
+  if (due.kmRemaining === null) return null;
+  const km = formatDueKm(due, Math.abs(due.kmRemaining));
+  return due.kmRemaining < 0 ? m.due.over(km) : m.due.left(km);
+}
+
 /** One line saying when the task is due, e.g. "Due 14 Mar 2027 (in 141 days) · at 24 000 km (1 200 km left)". */
 export function describeDue(due: DueInfo, m: Messages = messages()): string {
   if (due.status === 'paused') return m.due.paused;
@@ -128,11 +145,8 @@ export function describeDue(due: DueInfo, m: Messages = messages()): string {
     parts.push(`${due.daysRemaining < 0 ? m.due.wasDue : m.due.due} ${estimated}${formatDate(due.dueDate, m)} (${when})`);
   }
   if (due.dueOdometer !== null) {
-    const left =
-      due.kmRemaining === null
-        ? ''
-        : ` (${due.kmRemaining < 0 ? m.due.over(formatKm(-due.kmRemaining)) : m.due.left(formatKm(due.kmRemaining))})`;
-    parts.push(`${m.due.at(formatKm(due.dueOdometer))}${left}`);
+    const left = describeKmLeft(due, m);
+    parts.push(`${m.due.at(formatDueKm(due, due.dueOdometer))}${left === null ? '' : ` (${left})`}`);
   }
   return parts.join(' · ');
 }
@@ -150,8 +164,7 @@ export function describeDueShort(due: DueInfo, m: Messages = messages()): { when
       due.dueDate !== null && due.daysRemaining !== null
         ? `${estimated}${formatDate(due.dueDate, m)} · ${formatDueIn(due.daysRemaining, m)}`
         : null,
-    distance:
-      due.kmRemaining === null ? null : due.kmRemaining < 0 ? m.due.over(formatKm(-due.kmRemaining)) : m.due.left(formatKm(due.kmRemaining)),
+    distance: describeKmLeft(due, m),
   };
 }
 

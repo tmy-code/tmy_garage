@@ -4,7 +4,7 @@ import type { Catalogue } from './catalogue.ts';
 /** What logging a Service needs to know about one Vehicle. */
 export interface ServiceLoggingContext {
   /** Only this Vehicle's Tasks. */
-  tasks: readonly Pick<MaintenanceTask, 'id' | 'intervalKm' | 'templateCode'>[];
+  tasks: readonly Pick<MaintenanceTask, 'id' | 'templateCode'>[];
   /** Only this Vehicle's items. */
   items: readonly Pick<VehicleItem, 'id' | 'name' | 'partNumber'>[];
   catalogue: Pick<Catalogue, 'includedWith'>;
@@ -19,8 +19,7 @@ export interface LogServiceOptions {
 export type ServiceLoggingError =
   | { code: 'task-not-on-vehicle'; taskId: string }
   | { code: 'repair-needs-title' }
-  | { code: 'maintenance-needs-task' }
-  | { code: 'odometer-needed'; taskIds: string[] };
+  | { code: 'maintenance-needs-task' };
 
 export type NewVehicleItem = Pick<VehicleItem, 'id' | 'vehicleId' | 'name' | 'partNumber' | 'unit' | 'quantity' | 'price' | 'taskId'>;
 
@@ -52,13 +51,6 @@ export function logService(context: ServiceLoggingContext, draft: Service, optio
   for (const taskId of ids) if (!known.has(taskId)) errors.push({ code: 'task-not-on-vehicle', taskId });
   if (draft.kind === 'repair' && !draft.title?.trim()) errors.push({ code: 'repair-needs-title' });
   if (draft.kind === 'maintenance' && ids.length === 0) errors.push({ code: 'maintenance-needs-task' });
-  if (draft.odometer === null) {
-    const distance = ids.filter((id) => {
-      const task = known.get(id);
-      return task !== undefined && task.intervalKm !== null;
-    });
-    if (distance.length > 0) errors.push({ code: 'odometer-needed', taskIds: distance });
-  }
   if (errors.length > 0) return { ok: false, errors };
 
   const oneTask = ids.length === 1 ? ids[0]! : null;

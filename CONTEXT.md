@@ -60,7 +60,7 @@ _Avoid_: Catalogue, Standard Part, schedule
 ## History
 
 **Service**:
-One occasion on which one or more Tasks were done on a Vehicle, on a date and at an odometer reading (optional when all its Tasks are time-based). It records who did it (Performed by: DIY, Independent garage or Dealership), the Total cost of parts and labour in one amount, the components used, notes, and a receipt. Logging a Service restarts the count of each Task it did.
+One occasion on which one or more Tasks were done on a Vehicle, on a date and at an odometer reading (optional when all its Tasks are time-based, or when the owner no longer knows it: it is then estimated from the Mileage Log to work out the Due Date, never stored). It records who did it (Performed by: DIY, Independent garage or Dealership), the Total cost of parts and labour in one amount, the components used, notes, and a receipt. Logging a Service restarts the count of each Task it did.
 _Avoid_: Maintenance (as a noun for an occasion), visit, session, intervention (the last one is only the Notion journal's word, see "Notion journal")
 
 **Repair**:
@@ -68,7 +68,7 @@ A Service outside the plan: a title and a Category instead of Tasks (a Task can 
 _Avoid_: Fix, breakdown
 
 **Service logging**:
-Turning what the owner entered for a Service into the Service as stored: the checks (a Repair needs a title, a maintenance Service needs a Task, the odometer is needed when a ticked Task counts distance), the Tasks that always come with a ticked one, and which Component Used lines go on the Vehicle's items list. One rule set, shared by the server and by the phone's queued view, so a Service shown offline matches what the server will keep.
+Turning what the owner entered for a Service into the Service as stored: the checks (a Repair needs a title, a maintenance Service needs a Task), the Tasks that always come with a ticked one, and which Component Used lines go on the Vehicle's items list. One rule set, shared by the server and by the phone's queued view, so a Service shown offline matches what the server will keep.
 _Avoid_: Service validation (it covers more than checks)
 
 **Component Used**:

@@ -217,7 +217,7 @@ erDiagram
 | --- | --- |
 | `vehicle_id` | Required. → `vehicles`. |
 | `date` | Required. |
-| `odometer` | Required only when a Task done counts distance. |
+| `odometer` | Optional: null when the Tasks done are all time-based, or when the owner no longer knows it. The form asks for it when a Task done counts distance. |
 | `kind` | Required. `maintenance` (default, did plan Tasks) or `repair` (outside the plan). |
 | `title` | Repair title ("New starter motor"). Required for a repair. |
 | `category` | A repair's category (Task values). Empty = `other`. |
@@ -332,7 +332,7 @@ Always calculated, so they can't drift from the history. Code in [`src/shared`](
 | Consumption | Per full-tank Fill-up with an odometer: litres since the previous full tank with an odometer (its own plus the top-ups between) over the distance, in L/100 km. A full tank without an odometer breaks the chain (the next starts a new stretch). Equal or lower distance gives nothing. |
 | Average consumption | All litres of the stretches over all their km (distance-weighted), not the mean of ratios. |
 | Daily distance | Rate between logged values: last 180 days where possible, at least 14 days of history. |
-| Due Date | From the last Service (or baseline): time Interval added to its date, distance Interval added to its odometer and projected to a date with the daily distance. The earlier of the two. A date from a distance is a projection, marked "≈". |
+| Due Date | From the last Service (or baseline): time Interval added to its date, distance Interval added to its odometer and projected to a date with the daily distance. The earlier of the two. A date from a distance is a projection, marked "≈". When the last Service has no odometer and the Task counts distance, its odometer is estimated for its date from the logged values (and 0 km on the first registration date); the distances counted from it are marked "≈", and it is never stored, never added to the Mileage Log and never sent to Notion. |
 | Status | `overdue` when either Interval is used up; `dueSoon` at 10% or less of either left; `ok` otherwise; `unknown` if never done; `paused` if switched off. A Fill-up never changes a Status. |
 
 ## Notion referentials

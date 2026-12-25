@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, daysBetween } from './dates.ts';
-import { computeDue, effectiveInterval, estimateOdometerAt, estimateUsage, pointsOf, readingOn, usageOf, vehicleDue, type Usage } from './due.ts';
+import { computeDue, effectiveInterval, estimateOdometerAt, estimateUsage, estimationPoints, pointsOf, readingOn, usageOf, vehicleDue, type Usage } from './due.ts';
 import type { MaintenanceTask, Service, Snapshot } from './types.ts';
 
 function task(overrides: Partial<MaintenanceTask> = {}): MaintenanceTask {
@@ -159,7 +159,7 @@ describe('computeDue', () => {
   it('leaves a Service logged without an odometer out of the distance, keeping its date', () => {
     const coolant = task({ id: 'coolant', intervalKm: null, intervalMonths: 36 });
     const services: Service[] = [service('2026-01-01', 10_000), { ...service('2026-07-14', 0, ['coolant']), odometer: null }];
-    const snapshot = { tasks: [coolant], services, readings: [], fillups: [], inspections: [], partSpecs: [] } as unknown as Snapshot;
+    const snapshot = { vehicles: [], tasks: [coolant], services, readings: [], fillups: [], inspections: [], partSpecs: [] } as unknown as Snapshot;
     const { usage, due } = vehicleDue(snapshot, 'bike', '2026-08-01');
     expect(usage.latest).toEqual({ date: '2026-01-01', odometer: 10_000 });
     expect(due[0]).toMatchObject({ lastDone: { date: '2026-07-14', odometer: null }, timeDueDate: '2029-07-14', status: 'ok' });
@@ -343,5 +343,35 @@ describe('pointsOf and usageOf with fill-ups', () => {
     const usage = usageOf(only, 'bike');
     expect(usage.latest).toEqual({ date: '2026-01-31', odometer: 11_500 });
     expect(usage.kmPerDay).toBeCloseTo(50, 10);
+  });
+});
+
+describe('a Service whose odometer is not known any more', () => {
+  const snapshot = (over: Partial<Snapshot> = {}, firstRegistrationDate: string | null = '2020-01-01') =>
+    ({
+      vehicles: [{ id: 'bike', firstRegistrationDate }],
+      tasks: [task({ intervalMonths: null })],
+      services: [{ ...service('2022-01-01', 0), odometer: null }],
+      readings: [{ id: 'r1', vehicleId: 'bike', date: '2024-01-01', odometer: 14_610 }],
+      fillups: [],
+      ...over,
+    }) as unknown as Snapshot;
+
+  it('counts from an estimate, from 0 km on the day the Vehicle went on the road, kept apart from logged values', () => {
+    const { usage, due } = vehicleDue(snapshot(), 'bike', '2024-01-01');
+    expect(due[0]).toMatchObject({ lastDone: { odometer: null, estimatedOdometer: 7_310 }, dueOdometer: 13_310, kmRemaining: -1_300, status: 'overdue' });
+    expect(usage).toEqual({ latest: { date: '2024-01-01', odometer: 14_610 }, kmPerDay: null });
+  });
+
+  it('has no estimate without any reading', () => {
+    const { due } = vehicleDue(snapshot({ readings: [] }), 'bike', '2024-01-01');
+    expect(due[0]).toMatchObject({ dueOdometer: null, status: 'unknown' });
+    expect(due[0]!.lastDone!.estimatedOdometer).toBeUndefined();
+  });
+
+  it('leaves the first registration out when it is not known or contradicts the log', () => {
+    expect(estimationPoints(snapshot({}, null), 'bike')).toHaveLength(1);
+    expect(estimationPoints(snapshot({}, '2025-01-01'), 'bike')).toHaveLength(1);
+    expect(estimationPoints(snapshot(), 'bike')[0]).toEqual({ date: '2020-01-01', odometer: 0 });
   });
 });

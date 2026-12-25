@@ -6,7 +6,7 @@ import { averageConsumption, consumptionOf } from '../../shared/fuel.ts';
 import type { Snapshot, Vehicle } from '../../shared/types.ts';
 import { upcoming, type Upcoming } from '../../shared/upcoming.ts';
 import { BuyChips, DesktopOnlyNote, FormError, Layout, NeedsConnection } from '../components.tsx';
-import { formatDate, formatDueIn, formatDecimal, formatKm, parseNumber, taskName } from '../format.ts';
+import { describeKmLeft, formatDate, formatDueIn, formatDecimal, formatKm, parseNumber, taskName } from '../format.ts';
 import { useT, type Messages } from '../i18n.ts';
 import { VehicleIcon } from '../brands.tsx';
 import { Icon } from '../icons.tsx';
@@ -242,10 +242,9 @@ function UpcomingLine({ item, vehicle, snapshot, today }: { item: Upcoming; vehi
       return null;
   }
   // A Task with a distance interval also says how many km are left before it is due.
-  const km = item.kind === 'task' ? item.due.kmRemaining : null;
   const text = [
     item.date !== null ? when(item.date, item.status, today, t) : null,
-    km !== null ? (km < 0 ? t.due.over(formatKm(-km)) : t.due.left(formatKm(km))) : null,
+    item.kind === 'task' ? describeKmLeft(item.due, t) : null,
   ]
     .filter(Boolean)
     .join(' · ');

@@ -80,8 +80,6 @@ function serviceLoggingMessage(error: ServiceLoggingError): string {
   switch (error.code) {
     case 'task-not-on-vehicle':
       return 'A Maintenance Task in this Service no longer exists';
-    case 'odometer-needed':
-      return 'odometer: The odometer is needed when a ticked Task counts distance';
     case 'repair-needs-title':
       return 'title: A repair needs a title';
     case 'maintenance-needs-task':
@@ -1073,8 +1071,8 @@ export function createApp(db: DatabaseSync, garageId: string = DEFAULT_GARAGE_ID
     const existing = db.prepare('SELECT vehicle_id FROM services WHERE id = ?').get(s.id) as Row | undefined;
     if (existing && existing.vehicle_id !== s.vehicleId) throw new HttpError(409, 'Service belongs to another Vehicle');
     const vehicleTasks = (
-      db.prepare('SELECT id, interval_km, template_code FROM maintenance_tasks WHERE vehicle_id = ?').all(s.vehicleId) as Row[]
-    ).map((r) => ({ id: r.id as string, intervalKm: r.interval_km as number | null, templateCode: r.template_code as string | null }));
+      db.prepare('SELECT id, template_code FROM maintenance_tasks WHERE vehicle_id = ?').all(s.vehicleId) as Row[]
+    ).map((r) => ({ id: r.id as string, templateCode: r.template_code as string | null }));
     const vehicleItems = (db.prepare('SELECT id, name, part_number FROM vehicle_items WHERE vehicle_id = ?').all(s.vehicleId) as Row[]).map(
       (r) => ({ id: r.id as string, name: r.name as string, partNumber: r.part_number as string | null }),
     );

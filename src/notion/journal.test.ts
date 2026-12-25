@@ -141,6 +141,11 @@ describe('buildLastDone', () => {
     ]);
   });
 
+  it('never sends an estimated odometer', () => {
+    const s = snapshot({ tasks: [task('t-oil', { refTaskId: 'rt-oil' })], services: [service('s1', { taskIds: ['t-oil'], odometer: null })] });
+    expect(buildLastDone(s, today)).toMatchObject([{ taskId: 't-oil', km: null, date: '2026-09-01' }]);
+  });
+
   it('skips the Tasks of a sold vehicle', () => {
     const s = snapshot({ vehicles: [vehicle('v1', { ownership: 'sold' })], tasks: [task('t-oil', { refTaskId: 'rt-oil', baselineDate: '2026-02-01' })] });
     expect(buildLastDone(s, today)).toEqual([]);
